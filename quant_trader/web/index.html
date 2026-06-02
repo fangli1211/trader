@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>大爷的智能炒股助手 · 控制台</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+    background: #0a0e17;
+    color: #c8d0e0;
+    min-height: 100vh;
+    padding: 32px 48px;
+  }
+  .header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding-bottom: 20px; border-bottom: 1px solid #1f2733; margin-bottom: 32px;
+  }
+  .header h1 { color: #4fc3f7; font-size: 26px; font-weight: 600; }
+  .header h1 span { color: #6a7280; font-size: 14px; font-weight: 400; margin-left: 10px; }
+  .status { color: #66bb6a; font-size: 13px; }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #66bb6a; box-shadow: 0 0 8px #66bb6a; margin-right: 6px; }
+
+  .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
+  .card {
+    background: linear-gradient(135deg, #131825 0%, #1a2032 100%);
+    border: 1px solid #232b3d; border-radius: 12px; padding: 24px 28px;
+    text-decoration: none; color: inherit; display: block;
+    transition: all 0.2s; position: relative; overflow: hidden;
+  }
+  .card:hover { border-color: #4fc3f7; transform: translateY(-2px); }
+  .card .icon { font-size: 36px; margin-bottom: 12px; display: block; }
+  .card h2 { color: #e8edf5; font-size: 20px; margin-bottom: 8px; }
+  .card p { color: #8892a6; font-size: 14px; line-height: 1.6; margin-bottom: 16px; }
+  .card .meta { display: flex; gap: 16px; color: #6a7280; font-size: 12px; }
+  .card .meta span { color: #4fc3f7; }
+
+  .tag {
+    display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; margin-left: 6px;
+  }
+  .tag-live { background: rgba(102, 187, 106, 0.15); color: #66bb6a; }
+  .tag-dev { background: rgba(255, 167, 38, 0.15); color: #ffa726; }
+
+  .footer { margin-top: 32px; color: #6a7280; font-size: 12px; text-align: center; padding-top: 20px; border-top: 1px solid #1f2733; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>📊 大爷的智能炒股助手 <span>v2.0 · 本地量化交易系统</span></h1>
+  <div class="status"><span class="dot"></span>系统运行中 · <span id="asof"></span></div>
+</div>
+
+<div class="grid">
+  <a href="dashboard.html" class="card">
+    <span class="icon">📈</span>
+    <h2>实时仪表盘 <span class="tag tag-live">实时</span></h2>
+    <p>总资产、净值曲线、当前持仓、策略状态一览。数据来自最近一次回测的真实输出。</p>
+    <div class="meta">
+      <span>→ 进入仪表盘</span>
+    </div>
+  </a>
+
+  <a href="backtest_report.html" class="card">
+    <span class="icon">📊</span>
+    <h2>回测详细报告 <span class="tag tag-live">已实现</span></h2>
+    <p>逐笔交易 + K 线买卖点标注 + 月度收益分布 + 完整绩效指标（夏普/最大回撤/胜率等）。</p>
+    <div class="meta">
+      <span>→ 查看回测报告</span>
+    </div>
+  </a>
+
+  <a href="strategy.html" class="card">
+    <span class="icon">⚙️</span>
+    <h2>策略管理 <span class="tag tag-live">5 个策略</span></h2>
+    <p>查看所有内置策略、调整参数、一键回测对比。新策略接入指南和示例代码。</p>
+    <div class="meta">
+      <span>→ 管理策略</span>
+    </div>
+  </a>
+
+  <a href="compare.html" class="card">
+    <span class="icon">🔬</span>
+    <h2>多策略对比 <span class="tag tag-live">5 vs 基准</span></h2>
+    <p>横向比较 MA / MACD / BOLL / RSI / Momentum 在同一标的上同一时间段的表现。</p>
+    <div class="meta">
+      <span>→ 策略对比</span>
+    </div>
+  </a>
+
+  <a href="stability.html" class="card">
+    <span class="icon">📊</span>
+    <h2>策略稳定性 <span class="tag tag-live">多窗口</span></h2>
+    <p>12 只标的 × 4 个时间窗（1.5 年） × 5 策略 — 看哪个策略在牛/熊/震荡市都稳。</p>
+    <div class="meta">
+      <span>→ 稳定性测试</span>
+    </div>
+  </a>
+
+  <a href="risk_monitor.html" class="card">
+    <span class="icon">🛡️</span>
+    <h2>风控驾驶舱 <span class="tag tag-live">12 条规则</span></h2>
+    <p>实时监控 12 条风控规则（仓位/止损/止盈/集中度/频率/熔断）+ 模拟下单预检。</p>
+    <div class="meta">
+      <span>→ 风控驾驶舱</span>
+    </div>
+  </a>
+
+  <a href="morning/2026-06-02.html" class="card">
+    <span class="icon">🌅</span>
+    <h2>早盘推荐 <span class="tag tag-live">每天 9:00</span></h2>
+    <p>每天 9:00 从全 A 股 5524 只中精选 4 只（多策略打分 + 板块分散），开盘前看。</p>
+    <div class="meta">
+      <span>→ 今日推荐</span>
+    </div>
+  </a>
+
+  <a href="morning/track.html" class="card">
+    <span class="icon">📊</span>
+    <h2>早盘跟踪 <span class="tag tag-live">15:30 验证</span></h2>
+    <p>下午 15:30 自动跟踪今早推荐 4 只的实际表现，计胜率 + 均收益，让系统有“自我验证”能力。</p>
+    <div class="meta">
+      <span>→ 跟踪看板</span>
+    </div>
+  </a>
+
+  <a href="selection.html" class="card">
+    <span class="icon">🎯</span>
+    <h2>选股 / 研判 <span class="tag tag-dev">框架</span></h2>
+    <p>基于多因子评分的选股面板，研判模块（宏观/政策/舆情/资金）数据接入中。</p>
+    <div class="meta">
+      <span>→ 选股研判</span>
+    </div>
+  </a>
+
+  <a href="data.html" class="card">
+    <span class="icon">💾</span>
+    <h2>数据管理 <span class="tag tag-dev">搭建中</span></h2>
+    <p>A 股列表、数据采集状态、本地数据库表结构、行情更新进度。</p>
+    <div class="meta">
+      <span>→ 数据中心</span>
+    </div>
+  </a>
+</div>
+
+<div class="footer">
+  大爷的智能炒股助手 v2.0 · 量化交易本地化 · 路径：<code>/Users/fangli/.openclaw/workspace/quant_trader/</code>
+</div>
+
+<script>
+  document.getElementById('asof').textContent = new Date().toLocaleString('zh-CN', { hour12: false });
+</script>
+
+</body>
+</html>

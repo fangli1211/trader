@@ -1,0 +1,117 @@
+{
+  "as_of": "2026-06-02",
+  "generated_at": "2026-06-02T18:54:11.068319",
+  "rec_count": 4,
+  "win_count": 4,
+  "win_rate": 100.0,
+  "avg_pct": 9.52,
+  "avg_vs_rec": 0.0,
+  "best": {
+    "code": "688079",
+    "name": "美迪凯",
+    "pct": 20.0
+  },
+  "worst": {
+    "code": "000725",
+    "name": "京东方Ａ",
+    "pct": 2.05
+  },
+  "tracks": [
+    {
+      "code": "688777",
+      "name": "中控技术",
+      "board": "科创板",
+      "rec_price": 94.09,
+      "prev_close": 88.46,
+      "today_open": 90.0,
+      "current": 94.09,
+      "high": 94.96,
+      "low": 86.0,
+      "pct_vs_prev": 6.36,
+      "pct_vs_rec": 0.0,
+      "pct_vs_open": 4.54,
+      "pct_intra_high": 5.51,
+      "pct_intra_low": -4.44,
+      "win": true,
+      "rec_score": 4.5,
+      "rec_strategies": [
+        "BOLL",
+        "MOM"
+      ]
+    },
+    {
+      "code": "688079",
+      "name": "美迪凯",
+      "board": "科创板",
+      "rec_price": 26.76,
+      "prev_close": 22.3,
+      "today_open": 24.76,
+      "current": 26.76,
+      "high": 26.76,
+      "low": 24.71,
+      "pct_vs_prev": 20.0,
+      "pct_vs_rec": 0.0,
+      "pct_vs_open": 8.08,
+      "pct_intra_high": 8.08,
+      "pct_intra_low": -0.2,
+      "win": true,
+      "rec_score": 4.5,
+      "rec_strategies": [
+        "BOLL",
+        "MOM"
+      ]
+    },
+    {
+      "code": "000725",
+      "name": "京东方Ａ",
+      "board": "深A主板",
+      "rec_price": 5.47,
+      "prev_close": 5.36,
+      "today_open": 5.12,
+      "current": 5.47,
+      "high": 5.59,
+      "low": 5.11,
+      "pct_vs_prev": 2.05,
+      "pct_vs_rec": 0.0,
+      "pct_vs_open": 6.84,
+      "pct_intra_high": 9.18,
+      "pct_intra_low": -0.2,
+      "win": true,
+      "rec_score": 2.5,
+      "rec_strategies": [
+        "MOM"
+      ]
+    },
+    {
+      "code": "601991",
+      "name": "大唐发电",
+      "board": "沪A主板",
+      "rec_price": 9.18,
+      "prev_close": 8.37,
+      "today_open": 8.1,
+      "current": 9.18,
+      "high": 9.19,
+      "low": 7.93,
+      "pct_vs_prev": 9.68,
+      "pct_vs_rec": 0.0,
+      "pct_vs_open": 13.33,
+      "pct_intra_high": 13.46,
+      "pct_intra_low": -2.1,
+      "win": true,
+      "rec_score": 2.5,
+      "rec_strategies": [
+        "MOM"
+      ]
+    }
+  ],
+  "history": [
+    {
+      "date": "2026-06-02",
+      "rec_count": 4,
+      "win_count": 4,
+      "win_rate": 100.0,
+      "avg_pct": 9.52,
+      "avg_vs_rec": 0.0
+    }
+  ]
+}

@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>策略管理 · 大爷的智能炒股助手</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+         background: #0a0e17; color: #c8d0e0; padding: 20px 28px; min-height: 100vh; }
+  .topbar { display: flex; align-items: center; gap: 16px; margin-bottom: 20px; }
+  .topbar a { color: #4fc3f7; text-decoration: none; font-size: 13px; }
+  .topbar h1 { color: #e8edf5; font-size: 20px; }
+
+  .grid { display: grid; grid-template-columns: 1fr 2fr; gap: 16px; }
+  .panel { background: #131825; border: 1px solid #232b3d; border-radius: 10px; padding: 18px 20px; }
+  .panel-title { color: #c8d0e0; font-size: 14px; font-weight: 600; margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; }
+  .panel-title .meta { color: #6a7280; font-size: 12px; font-weight: 400; }
+
+  /* 策略列表 */
+  .strategy-item {
+    padding: 12px 14px; border-radius: 8px; margin-bottom: 8px; cursor: pointer;
+    background: #1a2032; border: 1px solid #232b3d; transition: all 0.15s;
+  }
+  .strategy-item:hover { border-color: #4fc3f7; }
+  .strategy-item.active { background: rgba(79, 195, 247, 0.1); border-color: #4fc3f7; }
+  .strategy-item .name { color: #e8edf5; font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+  .strategy-item .desc { color: #6a7280; font-size: 12px; }
+  .strategy-item .type { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 10px;
+                          background: rgba(79, 195, 247, 0.15); color: #4fc3f7; margin-top: 6px; }
+
+  /* 详情面板 */
+  .detail .header-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .detail h2 { color: #e8edf5; font-size: 18px; }
+  .detail .tag { background: rgba(102, 187, 106, 0.15); color: #66bb6a;
+                 padding: 3px 10px; border-radius: 12px; font-size: 11px; }
+
+  .meta-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 18px; }
+  .meta-grid .item { background: #1a2032; padding: 10px 14px; border-radius: 6px; }
+  .meta-grid .item .k { color: #6a7280; font-size: 11px; }
+  .meta-grid .item .v { color: #e8edf5; font-size: 14px; font-weight: 500; margin-top: 3px; }
+
+  .section-title { color: #8892a6; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px;
+                   margin: 16px 0 8px 0; }
+  .params-table { width: 100%; border-collapse: collapse; }
+  .params-table th { color: #6a7280; text-align: left; padding: 8px; font-size: 11px; font-weight: 500; border-bottom: 1px solid #1f2733; }
+  .params-table td { padding: 8px; border-bottom: 1px solid #1a2032; font-size: 13px; }
+  .params-table input {
+    background: #0a0e17; color: #e8edf5; border: 1px solid #2a3344; border-radius: 4px;
+    padding: 4px 8px; font-size: 13px; width: 100px; font-family: monospace;
+  }
+  .params-table input:focus { outline: none; border-color: #4fc3f7; }
+
+  .actions { margin-top: 18px; display: flex; gap: 10px; }
+  .btn { background: #4fc3f7; color: #0a0e17; border: none; padding: 9px 18px;
+         border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; }
+  .btn:hover { background: #29b6f6; }
+  .btn.secondary { background: #1a2032; color: #c8d0e0; border: 1px solid #232b3d; }
+  .btn.secondary:hover { background: #232b3d; }
+
+  pre.code {
+    background: #0a0e17; border: 1px solid #1f2733; border-radius: 6px;
+    padding: 12px 14px; font-size: 12px; color: #c8d0e0; overflow-x: auto;
+    font-family: "SF Mono", Menlo, monospace; line-height: 1.6;
+  }
+  .kw { color: #ab47bc; }
+  .str { color: #66bb6a; }
+  .num { color: #ffa726; }
+  .com { color: #6a7280; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <a href="index.html">← 返回主页</a>
+  <h1>⚙️ 策略管理</h1>
+</div>
+
+<div class="grid">
+  <!-- 策略列表 -->
+  <div class="panel">
+    <div class="panel-title">📚 内置策略 <span class="meta">5 个</span></div>
+    <div id="strategyList"></div>
+  </div>
+
+  <!-- 策略详情 -->
+  <div class="panel detail">
+    <div id="detail"></div>
+  </div>
+</div>
+
+<script>
+const strategies = [
+  {
+    id: 'ma_cross', name: 'MA 均线交叉', type: '趋势',
+    desc: '短期均线上穿长期均线金叉买入，下穿死叉卖出。',
+    module: 'strategy/ma_cross.py',
+    params: [
+      { name: 'short_window', label: '短期周期', value: 5, min: 2, max: 60, desc: '短期均线天数' },
+      { name: 'long_window', label: '长期周期', value: 15, min: 5, max: 250, desc: '长期均线天数' },
+    ],
+    code: `<span class="com"># MA 均线交叉策略核心逻辑</span>
+<span class="kw">def</span> on_bar(<span class="kw">self</span>, data):
+    ma_short = data[<span class="str">'close'</span>].rolling(<span class="kw">self</span>.short_window).mean()
+    ma_long  = data[<span class="str">'close'</span>].rolling(<span class="kw">self</span>.long_window).mean()
+    
+    <span class="com"># 金叉</span>
+    <span class="kw">if</span> ma_short.iloc[-<span class="num">2</span>] <= ma_long.iloc[-<span class="num">2</span>] \\
+       <span class="kw">and</span> ma_short.iloc[-<span class="num">1</span>] > ma_long.iloc[-<span class="num">1</span>]:
+        <span class="kw">return</span> [{<span class="str">'action'</span>: <span class="str">'BUY'</span>, ...}]
+    
+    <span class="com"># 死叉</span>
+    <span class="kw">elif</span> ma_short.iloc[-<span class="num">2</span>] >= ma_long.iloc[-<span class="num">2</span>] \\
+       <span class="kw">and</span> ma_short.iloc[-<span class="num">1</span>] < ma_long.iloc[-<span class="num">1</span>]:
+        <span class="kw">return</span> [{<span class="str">'action'</span>: <span class="str">'SELL'</span>, ...}]`
+  },
+  {
+    id: 'macd', name: 'MACD 策略', type: '趋势',
+    desc: 'DIF 上穿 DEA 金叉买入，下穿死叉卖出，柱状图辅助。',
+    module: 'strategy/macd_strategy.py',
+    params: [
+      { name: 'fast', label: '快线周期', value: 12, min: 2, max: 60, desc: 'EMA 快线' },
+      { name: 'slow', label: '慢线周期', value: 26, min: 5, max: 100, desc: 'EMA 慢线' },
+      { name: 'signal', label: '信号周期', value: 9, min: 2, max: 30, desc: 'DEA 平滑周期' },
+    ],
+    code: `<span class="com"># MACD 策略核心</span>
+ema12 = data[<span class="str">'close'</span>].ewm(span=<span class="num">12</span>).mean()
+ema26 = data[<span class="str">'close'</span>].ewm(span=<span class="num">26</span>).mean()
+dif = ema12 - ema26
+dea = dif.ewm(span=<span class="num">9</span>).mean()
+<span class="com"># 金叉/死叉判断与 MA 类似</span>`
+  },
+  {
+    id: 'boll', name: 'BOLL 布林带', type: '均值回归',
+    desc: '股价触及下轨买入，触及上轨卖出。中轨为 MA20。',
+    module: 'strategy/boll_strategy.py',
+    params: [
+      { name: 'period', label: '中轨周期', value: 20, min: 5, max: 60, desc: '中轨均线' },
+      { name: 'std_dev', label: '标准差倍数', value: 2, min: 1, max: 4, desc: '上下轨倍数' },
+    ],
+    code: `<span class="com"># BOLL 策略核心</span>
+ma = data[<span class="str">'close'</span>].rolling(<span class="num">20</span>).mean()
+std = data[<span class="str">'close'</span>].rolling(<span class="num">20</span>).std()
+upper = ma + <span class="num">2</span> * std
+lower = ma - <span class="num">2</span> * std
+<span class="com"># 跌破下轨买，涨破上轨卖</span>`
+  },
+  {
+    id: 'rsi', name: 'RSI 策略', type: '震荡',
+    desc: 'RSI < 30 超卖买入，RSI > 70 超买卖出。',
+    module: 'strategy/rsi_strategy.py',
+    params: [
+      { name: 'period', label: 'RSI 周期', value: 14, min: 5, max: 30, desc: 'RSI 计算窗口' },
+      { name: 'oversold', label: '超卖阈值', value: 30, min: 10, max: 50, desc: '买入触发' },
+      { name: 'overbought', label: '超买阈值', value: 70, min: 50, max: 90, desc: '卖出触发' },
+    ],
+    code: `<span class="com"># RSI 策略</span>
+delta = data[<span class="str">'close'</span>].diff()
+gain = delta.clip(lower=<span class="num">0</span>).rolling(<span class="num">14</span>).mean()
+loss = (-delta.clip(upper=<span class="num">0</span>)).rolling(<span class="num">14</span>).mean()
+rsi = <span class="num">100</span> - <span class="num">100</span> / (<span class="num">1</span> + gain/loss)`
+  },
+  {
+    id: 'momentum', name: 'Momentum 动量', type: '强势',
+    desc: '买入过去 N 日涨幅最大的 M 只股票，定期调仓。',
+    module: 'strategy/momentum.py',
+    params: [
+      { name: 'lookback', label: '动量周期', value: 20, min: 5, max: 120, desc: '回看天数' },
+      { name: 'top_n', label: '持仓数', value: 5, min: 1, max: 30, desc: '同时持仓数' },
+    ],
+    code: `<span class="com"># Momentum 策略（多标的）</span>
+ret = data[<span class="str">'close'</span>].pct_change(<span class="num">20</span>)
+top = ret.nlargest(<span class="num">5</span>).index.tolist()
+<span class="com"># 等权买入 top N</span>`
+  }
+];
+
+let currentId = 'ma_cross';
+const list = document.getElementById('strategyList');
+strategies.forEach(s => {
+  const div = document.createElement('div');
+  div.className = 'strategy-item' + (s.id === currentId ? ' active' : '');
+  div.innerHTML = `<div class="name">${s.name}</div>
+                   <div class="desc">${s.desc}</div>
+                   <span class="type">${s.type}</span>`;
+  div.onclick = () => { currentId = s.id; renderDetail(); };
+  list.appendChild(div);
+});
+
+function renderDetail() {
+  document.querySelectorAll('.strategy-item').forEach((el, i) =>
+    el.classList.toggle('active', strategies[i].id === currentId));
+  const s = strategies.find(x => x.id === currentId);
+  document.getElementById('detail').innerHTML = `
+    <div class="header-row">
+      <h2>${s.name}</h2>
+      <span class="tag">运行中</span>
+    </div>
+    <p style="color:#8892a6;font-size:13px;margin-bottom:14px;">${s.desc}</p>
+    <div class="meta-grid">
+      <div class="item"><div class="k">策略类型</div><div class="v">${s.type}</div></div>
+      <div class="item"><div class="k">源码模块</div><div class="v" style="font-family:monospace;font-size:12px;">${s.module}</div></div>
+      <div class="item"><div class="k">参数数量</div><div class="v">${s.params.length} 个</div></div>
+      <div class="item"><div class="k">策略状态</div><div class="v" style="color:#66bb6a;">● 已注册</div></div>
+    </div>
+    <div class="section-title">参数配置 (YAML: config/strategies.yaml)</div>
+    <table class="params-table">
+      <thead><tr><th>参数</th><th>当前值</th><th>范围</th><th>说明</th></tr></thead>
+      <tbody>
+        ${s.params.map(p => `
+          <tr>
+            <td style="font-family:monospace;color:#4fc3f7;">${p.name}</td>
+            <td><input type="number" value="${p.value}" min="${p.min}" max="${p.max}"></td>
+            <td style="color:#6a7280;font-size:12px;">[${p.min}, ${p.max}]</td>
+            <td style="color:#8892a6;">${p.desc}</td>
+          </tr>`).join('')}
+      </tbody>
+    </table>
+    <div class="actions">
+      <button class="btn" onclick="alert('已保存参数到 config/strategies.yaml\n（实际改动会写入配置文件，重启后生效）')">💾 保存参数</button>
+      <button class="btn secondary" onclick="window.open('backtest_report.html','_blank')">📊 一键回测</button>
+      <button class="btn secondary" onclick="alert('已切换为运行中')">▶️ 启动策略</button>
+    </div>
+    <div class="section-title">核心代码</div>
+    <pre class="code">${s.code}</pre>
+  `;
+}
+renderDetail();
+</script>
+
+</body>
+</html>

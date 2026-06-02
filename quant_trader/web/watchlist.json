@@ -1,0 +1,89 @@
+{
+  "as_of": "2026-06-02 20:55:40",
+  "total": 5,
+  "groups": {
+    "dividend": 2,
+    "growth": 1,
+    "value": 2
+  },
+  "by_group": {
+    "dividend": [
+      {
+        "code": "000333",
+        "name": "美的集团",
+        "group": "dividend",
+        "note": "",
+        "added_at": "2026-06-02 20:55"
+      },
+      {
+        "code": "601318",
+        "name": "中国平安",
+        "group": "dividend",
+        "note": "",
+        "added_at": "2026-06-02 20:55"
+      }
+    ],
+    "growth": [
+      {
+        "code": "300750",
+        "name": "宁德时代",
+        "group": "growth",
+        "note": "新能源",
+        "added_at": "2026-06-02 20:54"
+      }
+    ],
+    "value": [
+      {
+        "code": "000858",
+        "name": "五粮液",
+        "group": "value",
+        "note": "",
+        "added_at": "2026-06-02 20:54"
+      },
+      {
+        "code": "600519",
+        "name": "贵州茅台",
+        "group": "value",
+        "note": "白酒龙头",
+        "added_at": "2026-06-02 20:54"
+      }
+    ]
+  },
+  "items": [
+    {
+      "code": "000333",
+      "name": "美的集团",
+      "group": "dividend",
+      "note": "",
+      "added_at": "2026-06-02 20:55"
+    },
+    {
+      "code": "601318",
+      "name": "中国平安",
+      "group": "dividend",
+      "note": "",
+      "added_at": "2026-06-02 20:55"
+    },
+    {
+      "code": "300750",
+      "name": "宁德时代",
+      "group": "growth",
+      "note": "新能源",
+      "added_at": "2026-06-02 20:54"
+    },
+    {
+      "code": "000858",
+      "name": "五粮液",
+      "group": "value",
+      "note": "",
+      "added_at": "2026-06-02 20:54"
+    },
+    {
+      "code": "600519",
+      "name": "贵州茅台",
+      "group": "value",
+      "note": "白酒龙头",
+      "added_at": "2026-06-02 20:54"
+    }
+  ]
+}

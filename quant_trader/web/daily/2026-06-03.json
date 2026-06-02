@@ -1,0 +1,144 @@
+{
+  "as_of": "2026-06-03",
+  "generated_at": "2026-06-03T06:06:58.714991",
+  "quotes": [
+    {
+      "code": "600519",
+      "name": "贵州茅台",
+      "price": 1307.22,
+      "open": 1306.0,
+      "prev_close": 1309.6,
+      "high": 1326.36,
+      "low": 1301.0,
+      "pct_change": -0.18,
+      "volume": 36362.0
+    },
+    {
+      "code": "000858",
+      "name": "五粮液",
+      "price": 82.71,
+      "open": 83.38,
+      "prev_close": 83.41,
+      "high": 83.98,
+      "low": 82.42,
+      "pct_change": -0.84,
+      "volume": 238179.0
+    },
+    {
+      "code": "300750",
+      "name": "宁德时代",
+      "price": 433.89,
+      "open": 425.0,
+      "prev_close": 420.1,
+      "high": 437.75,
+      "low": 423.0,
+      "pct_change": 3.28,
+      "volume": 387982.0
+    },
+    {
+      "code": "601318",
+      "name": "中国平安",
+      "price": 54.08,
+      "open": 53.86,
+      "prev_close": 53.85,
+      "high": 54.55,
+      "low": 53.62,
+      "pct_change": 0.43,
+      "volume": 784941.0
+    },
+    {
+      "code": "000333",
+      "name": "美的集团",
+      "price": 82.6,
+      "open": 81.26,
+      "prev_close": 81.7,
+      "high": 82.79,
+      "low": 81.22,
+      "pct_change": 1.1,
+      "volume": 263177.0
+    }
+  ],
+  "signals": [
+    {
+      "code": "600519",
+      "name": "贵州茅台",
+      "strategy": "MOM",
+      "action": "SELL",
+      "reason": "动量策略: -4.93%",
+      "price": 1307.22,
+      "date": "2026-06-03"
+    },
+    {
+      "code": "000858",
+      "name": "五粮液",
+      "strategy": "MOM",
+      "action": "SELL",
+      "reason": "动量策略: -10.35%",
+      "price": 82.71,
+      "date": "2026-06-03"
+    },
+    {
+      "code": "300750",
+      "name": "宁德时代",
+      "strategy": "MA",
+      "action": "BUY",
+      "reason": "金叉：MA5上穿MA15",
+      "price": 433.89,
+      "date": "2026-06-03"
+    },
+    {
+      "code": "300750",
+      "name": "宁德时代",
+      "strategy": "RSI",
+      "action": "BUY",
+      "reason": "RSI超卖回升 RSI=49.9 >= 30",
+      "price": 433.89,
+      "date": "2026-06-03"
+    },
+    {
+      "code": "300750",
+      "name": "宁德时代",
+      "strategy": "MOM",
+      "action": "SELL",
+      "reason": "动量策略: -5.68%",
+      "price": 433.89,
+      "date": "2026-06-03"
+    },
+    {
+      "code": "601318",
+      "name": "中国平安",
+      "strategy": "MACD",
+      "action": "SELL",
+      "reason": "MACD死叉 DIF=-1.365 < DEA=-1.298",
+      "price": 54.08,
+      "date": "2026-06-03"
+    },
+    {
+      "code": "601318",
+      "name": "中国平安",
+      "strategy": "MOM",
+      "action": "SELL",
+      "reason": "动量策略: -8.89%",
+      "price": 54.08,
+      "date": "2026-06-03"
+    },
+    {
+      "code": "000333",
+      "name": "美的集团",
+      "strategy": "RSI",
+      "action": "BUY",
+      "reason": "RSI超卖回升 RSI=59.3 >= 30",
+      "price": 82.6,
+      "date": "2026-06-03"
+    },
+    {
+      "code": "000333",
+      "name": "美的集团",
+      "strategy": "MOM",
+      "action": "BUY",
+      "reason": "动量策略: 2.69%",
+      "price": 82.6,
+      "date": "2026-06-03"
+    }
+  ]
+}

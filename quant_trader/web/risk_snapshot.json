@@ -1,0 +1,121 @@
+{
+  "as_of": "2026-06-03 06:39:47",
+  "account": {
+    "id": 1,
+    "name": "demo",
+    "initial_cash": 500000.0,
+    "current_cash": 500000.0
+  },
+  "total_assets": 500000.0,
+  "cash": 500000.0,
+  "market_value": 0,
+  "today_pnl": 0,
+  "today_realized": 0,
+  "today_unrealized": 0,
+  "today_pnl_pct": 0.0,
+  "positions_count": 0,
+  "current_drawdown": 0.0,
+  "peak_assets": 500000.0,
+  "sector_exposure": {},
+  "market_exposure": {},
+  "halted": false,
+  "rules": [
+    {
+      "category": "仓位管理",
+      "name": "单票仓位",
+      "current": "0%",
+      "limit": "20%",
+      "status": "ok",
+      "desc": "账户空仓"
+    },
+    {
+      "category": "仓位管理",
+      "name": "持仓数",
+      "current": "0",
+      "limit": "10",
+      "status": "ok",
+      "desc": "账户空仓"
+    },
+    {
+      "category": "仓位管理",
+      "name": "总仓位",
+      "current": "0%",
+      "limit": "90%",
+      "status": "ok",
+      "desc": "账户空仓"
+    },
+    {
+      "category": "止损止盈",
+      "name": "个股止损",
+      "current": "无持仓",
+      "limit": "触发即卖",
+      "status": "ok",
+      "desc": "账户空仓"
+    },
+    {
+      "category": "止损止盈",
+      "name": "个股止盈",
+      "current": "无持仓",
+      "limit": "触发即卖",
+      "status": "ok",
+      "desc": "账户空仓"
+    },
+    {
+      "category": "止损止盈",
+      "name": "单日亏损",
+      "current": "0.00%",
+      "limit": "-3%",
+      "status": "ok",
+      "desc": "今日无交易"
+    },
+    {
+      "category": "止损止盈",
+      "name": "最大回撤",
+      "current": "0.00%",
+      "limit": "-15%",
+      "status": "ok",
+      "desc": "账户空仓"
+    },
+    {
+      "category": "集中度",
+      "name": "行业集中度",
+      "current": "0%",
+      "limit": "30%",
+      "status": "ok",
+      "desc": "账户空仓"
+    },
+    {
+      "category": "集中度",
+      "name": "市场集中度",
+      "current": "0%",
+      "limit": "80%",
+      "status": "ok",
+      "desc": "账户空仓"
+    },
+    {
+      "category": "频率",
+      "name": "日交易次数",
+      "current": "0",
+      "limit": "20",
+      "status": "ok",
+      "desc": "今日无交易"
+    },
+    {
+      "category": "频率",
+      "name": "最小持仓天数",
+      "current": "-",
+      "limit": "1 天",
+      "status": "ok",
+      "desc": "账户空仓"
+    },
+    {
+      "category": "熔断",
+      "name": "连续亏损",
+      "current": "0 天",
+      "limit": "5 天",
+      "status": "ok",
+      "desc": "账户空仓"
+    }
+  ],
+  "holdings": []
+}

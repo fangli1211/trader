@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>大爷的智能炒股助手 · 仪表盘</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+    background: #0a0e17;
+    color: #c8d0e0;
+    padding: 20px 28px;
+    min-height: 100vh;
+  }
+  .header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding-bottom: 16px; border-bottom: 1px solid #1f2733; margin-bottom: 20px;
+  }
+  .header h1 { color: #4fc3f7; font-size: 22px; font-weight: 600; }
+  .header h1 span { color: #6a7280; font-size: 14px; font-weight: 400; margin-left: 10px; }
+  .status-bar { display: flex; align-items: center; gap: 18px; font-size: 13px; color: #8892a6; }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #66bb6a; box-shadow: 0 0 8px #66bb6a; margin-right: 6px; }
+  .dot.warn { background: #ffa726; box-shadow: 0 0 8px #ffa726; }
+
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 20px; }
+  .kpi {
+    background: linear-gradient(135deg, #131825 0%, #1a2032 100%);
+    border: 1px solid #232b3d; border-radius: 10px; padding: 18px 22px;
+    position: relative; overflow: hidden;
+  }
+  .kpi::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: #4fc3f7; }
+  .kpi.green::before { background: #66bb6a; }
+  .kpi.red::before { background: #ef5350; }
+  .kpi.purple::before { background: #ab47bc; }
+  .kpi .label { color: #8892a6; font-size: 12px; margin-bottom: 8px; letter-spacing: 0.5px; }
+  .kpi .value { color: #e8edf5; font-size: 24px; font-weight: 600; }
+  .kpi .delta { font-size: 13px; margin-top: 6px; }
+  .delta.up { color: #66bb6a; }
+  .delta.down { color: #ef5350; }
+
+  .panel-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-bottom: 20px; }
+  .panel { background: #131825; border: 1px solid #232b3d; border-radius: 10px; padding: 18px 20px; }
+  .panel-title {
+    display: flex; align-items: center; justify-content: space-between;
+    color: #c8d0e0; font-size: 14px; font-weight: 600; margin-bottom: 14px;
+  }
+  .panel-title .meta { color: #6a7280; font-size: 12px; font-weight: 400; }
+  #navChart { width: 100%; height: 280px; }
+
+  /* Trades */
+  .trades { background: #131825; border: 1px solid #232b3d; border-radius: 10px; padding: 18px 20px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { color: #6a7280; font-weight: 500; text-align: left; padding: 10px 8px; border-bottom: 1px solid #1f2733; font-size: 12px; }
+  td { padding: 10px 8px; border-bottom: 1px solid #1a2032; }
+  tbody tr:hover { background: #1a2032; }
+  .stock-code { color: #4fc3f7; font-weight: 500; }
+  .action-buy { color: #66bb6a; font-weight: 500; }
+  .action-sell { color: #ef5350; font-weight: 500; }
+  .right { text-align: right; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>📊 大爷的智能炒股助手 <span>v2.0 · 仪表盘 · 真实数据</span></h1>
+  <div class="status-bar">
+    <span><span class="dot"></span>系统运行中</span>
+    <span><span class="dot warn"></span>回测模式</span>
+    <span>⏰ <span id="asof"></span></span>
+  </div>
+</div>
+
+<div class="kpi-grid" id="kpiGrid"></div>
+
+<div class="panel">
+  <div class="panel-title">🟢 5 只 demo 票实时盯盘 <span class="meta" id="liveTag">● 30s 刷新</span></div>
+  <table>
+    <thead>
+      <tr>
+        <th>代码</th><th>名称</th>
+        <th class="right">现价</th><th class="right">涨跌幅</th>
+        <th class="right">今开</th><th class="right">最高</th><th class="right">最低</th>
+      </tr>
+    </thead>
+    <tbody id="liveBody">
+      <tr><td colspan="7" style="text-align:center;color:#6a7280;padding:30px;">实时行情加载中…</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="panel-grid">
+  <div class="panel">
+    <div class="panel-title">📈 净值曲线 <span class="meta" id="navMeta"></span></div>
+    <div id="navChart"></div>
+  </div>
+  <div class="panel">
+    <div class="panel-title">📊 绩效指标 <span class="meta">MA5/15 策略</span></div>
+    <div id="perfGrid" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;"></div>
+  </div>
+</div>
+
+<div class="trades">
+  <div class="panel-title">📋 交易明细 <span class="meta" id="tradesMeta"></span></div>
+  <table>
+    <thead>
+      <tr>
+        <th>日期</th><th>动作</th><th>代码</th><th>名称</th>
+        <th class="right">价格</th><th class="right">股数</th><th class="right">盈亏</th>
+      </tr>
+    </thead>
+    <tbody id="tradesBody"></tbody>
+  </table>
+</div>
+
+<script>
+fetch('dashboard_data.json').then(r => r.json()).then(d => {
+  document.getElementById('asof').textContent = d.as_of;
+
+  // ===== KPI =====
+  const p = d.performance;
+  // 今日盈亏：直接读 risk_snapshot 算好的今日 P&L（只计今日已实现 + 持仓≥1 天的浮动变化）
+  const today_pnl = d.today_pnl || 0;
+  const today_pct = d.today_pnl_pct || 0;
+  const total = p.total_return;
+  const kpis = [
+    { label: '总资产 (CNY)', value: '¥ ' + p.final_value.toLocaleString(),
+      delta: (today_pct>=0?'▲ +':'▼ ') + today_pct.toFixed(2) + '% 今日',
+      cls: today_pct>=0?'':'red' },
+    { label: '今日盈亏', value: (today_pnl>=0?'+ ':'') + '¥ ' + Math.round(today_pnl).toLocaleString(),
+      delta: (today_pct>=0?'▲ +':'▼ ') + today_pct.toFixed(2) + '%',
+      cls: today_pnl>=0?'green':'red' },
+    { label: '累计收益率', value: (total>=0?'+ ':'') + total.toFixed(2) + '%',
+      delta: '初始 ¥ ' + d.initial_cash.toLocaleString(),
+      cls: total>=0?'':'red' },
+    { label: '交易统计', value: p.total_trades + ' 笔',
+      delta: '胜率 ' + p.win_rate.toFixed(1) + '%',
+      cls: 'purple' },
+  ];
+  document.getElementById('kpiGrid').innerHTML = kpis.map(k => `
+    <div class="kpi ${k.cls}">
+      <div class="label">${k.label}</div>
+      <div class="value">${k.value}</div>
+      <div class="delta ${k.delta.includes('▼')?'down':'up'}">${k.delta}</div>
+    </div>`).join('');
+
+  // ===== 绩效指标 =====
+  const perfs = [
+    { k: '总收益率', v: (p.total_return>=0?'+':'') + p.total_return.toFixed(2) + '%', ok: p.total_return >= 0 },
+    { k: '年化收益', v: (p.annual_return>=0?'+':'') + p.annual_return.toFixed(2) + '%', ok: p.annual_return >= 0 },
+    { k: '最大回撤', v: p.max_drawdown.toFixed(2) + '%', ok: p.max_drawdown >= -10 },
+    { k: '夏普比率', v: p.sharpe_ratio.toFixed(2), ok: p.sharpe_ratio >= 1 },
+    { k: '胜率', v: p.win_rate.toFixed(1) + '%', ok: p.win_rate >= 50 },
+    { k: '交易笔数', v: p.total_trades, ok: true },
+  ];
+  document.getElementById('perfGrid').innerHTML = perfs.map(x => `
+    <div style="background:#1a2032;border-radius:6px;padding:10px 14px;">
+      <div style="color:#6a7280;font-size:11px;margin-bottom:4px;">${x.k}</div>
+      <div style="color:${x.ok?'#66bb6a':'#ef5350'};font-size:18px;font-weight:600;">${x.v}</div>
+    </div>`).join('');
+
+  // ===== 净值曲线 =====
+  const dates = d.nav_series.map(x => x.date || '');
+  const navs = d.nav_series.map(x => x.nav);
+  document.getElementById('navMeta').textContent = `近 ${dates.length} 个交易日 · MA5/15 策略`;
+  const navChart = echarts.init(document.getElementById('navChart'), 'dark', { renderer: 'canvas' });
+  navChart.setOption({
+    backgroundColor: 'transparent',
+    grid: { left: 55, right: 20, top: 20, bottom: 30 },
+    tooltip: { trigger: 'axis', backgroundColor: '#1a2032', borderColor: '#4fc3f7', textStyle: { color: '#e8edf5' } },
+    xAxis: { type: 'category', data: dates, axisLine: { lineStyle: { color: '#2a3344' } },
+             axisLabel: { color: '#6a7280', fontSize: 10 }, boundaryGap: false },
+    yAxis: { type: 'value', scale: true, axisLine: { show: false }, splitLine: { lineStyle: { color: '#1f2733' } },
+             axisLabel: { color: '#6a7280', fontSize: 10, formatter: v => v.toFixed(2) } },
+    series: [{
+      name: '策略净值', type: 'line', data: navs, smooth: true, symbol: 'none',
+      lineStyle: { color: '#4fc3f7', width: 2 },
+      areaStyle: { color: { type: 'linear', x: 0, y: 0, x2: 0, y2: 1, colorStops: [
+        { offset: 0, color: navs[navs.length-1] >= 1 ? 'rgba(102, 187, 106, 0.25)' : 'rgba(239, 83, 80, 0.25)' },
+        { offset: 1, color: 'rgba(79, 195, 247, 0)' }
+      ]}},
+      markLine: { silent: true, symbol: 'none', lineStyle: { color: '#6a7280', type: 'dashed' }, data: [{ yAxis: 1 }] }
+    }]
+  });
+
+  // ===== 交易明细 =====
+  const tradeList = d.trades || d.signals || [];
+  document.getElementById('tradesMeta').textContent = `共 ${tradeList.length} 笔`;
+  document.getElementById('tradesBody').innerHTML = tradeList.length === 0
+    ? '<tr><td colspan="7" style="text-align:center;color:#6a7280;padding:30px;">暂无交易</td></tr>'
+    : tradeList.map(t => `
+    <tr>
+      <td>${t.date || '-'}</td>
+      <td class="action-${(t.action || 'BUY').toLowerCase()}">${t.action === 'BUY' ? '买入' : (t.action === 'SELL' ? '卖出' : t.action || '-')}</td>
+      <td class="stock-code">${t.code || '-'}</td>
+      <td>${t.name || '-'}</td>
+      <td class="right">${(t.price || 0).toFixed(2)}</td>
+      <td class="right">${t.shares || '-'}</td>
+      <td class="right" style="color:${(t.pnl||0)>=0?'#66bb6a':'#ef5350'};">${((t.pnl||0)>=0?'+':'')+Math.round(t.pnl || 0).toLocaleString()}</td>
+    </tr>`).join('');
+
+  // ===== 5 只 demo 票实时盯盘 =====
+  if (d.quotes && d.quotes.length > 0) {
+    const codes = d.quotes.map(q => q.code);
+    const baseTotal = d.total_assets || 500000;  // 实时盈亏按总资产加权
+    fetchLiveQuotes(codes, baseTotal);
+    setInterval(() => fetchLiveQuotes(codes, baseTotal), 30000);
+  }
+});
+
+async function fetchLiveQuotes(codes, baseTotal) {
+  const list = codes.map(c => {
+    const m = c.startsWith('6') || c.startsWith('9') || c.startsWith('5') ? 'sh' : 'sz';
+    return m + c;
+  });
+  let lines = [];
+  try {
+    const r = await fetch('https://qt.gtimg.cn/q=' + list.join(','));
+    const text = await r.text();
+    lines = text.split('\n').filter(x => x.includes('="'));
+  } catch (e) {
+    document.getElementById('liveTag').textContent = '● 拉取失败';
+    return;
+  }
+  const liveMap = {};
+  lines.forEach(line => {
+    const m = line.match(/v_(\w+)="([^"]+)"/);
+    if (!m) return;
+    const code = m[1].slice(2);
+    const parts = m[2].split('~');
+    if (parts.length < 35) return;
+    liveMap[code] = {
+      price: parseFloat(parts[3]) || 0,
+      open: parseFloat(parts[5]) || 0,
+      prev_close: parseFloat(parts[4]) || 0,
+      high: parseFloat(parts[33]) || 0,
+      low: parseFloat(parts[34]) || 0,
+      pct_change: parseFloat(parts[32]) || 0,
+    };
+  });
+  // 渲染表格
+  const tbody = document.getElementById('liveBody');
+  if (Object.keys(liveMap).length === 0) {
+    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#ef5350;padding:20px;">实时行情拉取失败</td></tr>';
+    return;
+  }
+  let totalPct = 0;
+  tbody.innerHTML = codes.map(code => {
+    const l = liveMap[code];
+    if (!l) return `<tr><td>${code}</td><td colspan="6" style="color:#6a7280;">加载中…</td></tr>`;
+    totalPct += l.pct_change;
+    const arrow = l.pct_change >= 0 ? '🔺' : '🔻';
+    return `<tr>
+      <td class="stock-code">${code}</td>
+      <td>${getNameByCode(code)}</td>
+      <td class="right live-price">${l.price.toFixed(2)}</td>
+      <td class="right" style="color:${l.pct_change>=0?'#66bb6a':'#ef5350'};font-weight:600;">${arrow} ${l.pct_change>=0?'+':''}${l.pct_change.toFixed(2)}%</td>
+      <td class="right" style="color:#6a7280;">${l.open.toFixed(2)}</td>
+      <td class="right">${l.high.toFixed(2)}</td>
+      <td class="right">${l.low.toFixed(2)}</td>
+    </tr>`;
+  }).join('');
+  // 更新顶部状态
+  const t = new Date();
+  const timeStr = t.toLocaleTimeString('zh-CN', {hour12:false});
+  document.getElementById('liveTag').innerHTML = `● 实时 (${Object.keys(liveMap).length} 只) ${timeStr}`;
+  // 更新"今日盈亏" KPI（5 只票等权涨跌幅 × 总资产/5）
+  const avgPct = totalPct / codes.length;
+  const todayPnl = (avgPct / 100) * baseTotal;
+  const todayPctEl = document.querySelector('.kpi .delta.up, .kpi .delta.down');
+  // 找包含 "今日盈亏" 的 KPI
+  document.querySelectorAll('.kpi').forEach(kpi => {
+    const label = kpi.querySelector('.label');
+    if (label && label.textContent.includes('今日盈亏')) {
+      const v = kpi.querySelector('.value');
+      const d = kpi.querySelector('.delta');
+      if (v) v.textContent = (todayPnl>=0?'+ ':'') + '¥ ' + Math.round(Math.abs(todayPnl)).toLocaleString();
+      if (d) { d.textContent = (avgPct>=0?'▲ +':'▼ ') + avgPct.toFixed(2) + '% 今日'; d.className = 'delta ' + (avgPct>=0?'up':'down'); }
+    }
+  });
+}
+
+function getNameByCode(code) {
+  const m = {'600519':'贵州茅台','000858':'五粮液','300750':'宁德时代','601318':'中国平安','000333':'美的集团'};
+  return m[code] || code;
+}
+</script>
+
+</body>
+</html>

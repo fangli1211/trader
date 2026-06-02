@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>多策略对比 · 大爷的智能炒股助手</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+         background: #0a0e17; color: #c8d0e0; padding: 20px 28px; min-height: 100vh; }
+  .topbar { display: flex; align-items: center; gap: 16px; margin-bottom: 20px; }
+  .topbar a { color: #4fc3f7; text-decoration: none; font-size: 13px; }
+  .topbar h1 { color: #e8edf5; font-size: 20px; }
+  .topbar .meta { color: #6a7280; font-size: 13px; margin-left: 8px; }
+
+  .panel { background: #131825; border: 1px solid #232b3d; border-radius: 10px; padding: 18px 20px; margin-bottom: 16px; }
+  .panel-title { color: #c8d0e0; font-size: 14px; font-weight: 600; margin-bottom: 14px; }
+  #compareChart { width: 100%; height: 380px; }
+  #rankingChart { width: 100%; height: 260px; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { color: #6a7280; text-align: left; padding: 10px 8px; border-bottom: 1px solid #1f2733; font-weight: 500; font-size: 12px; }
+  td { padding: 12px 8px; border-bottom: 1px solid #1a2032; }
+  tbody tr:hover { background: #1a2032; }
+  .rank { display: inline-block; width: 22px; height: 22px; line-height: 22px; text-align: center;
+          border-radius: 50%; font-size: 11px; font-weight: 700; color: #0a0e17; }
+  .rank-1 { background: #ffd54f; }
+  .rank-2 { background: #b0bec5; }
+  .rank-3 { background: #d18a64; }
+  .right { text-align: right; }
+  .pnl-up { color: #66bb6a; }
+  .pnl-down { color: #ef5350; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; }
+  .badge-best { background: rgba(102, 187, 106, 0.15); color: #66bb6a; }
+  .badge-worst { background: rgba(239, 83, 80, 0.15); color: #ef5350; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <a href="index.html">← 返回主页</a>
+  <h1>🔬 多策略对比 <span class="meta" id="meta"></span></h1>
+</div>
+
+<div class="panel">
+  <div class="panel-title">📈 5 策略净值曲线对比 <span style="color:#6a7280;font-size:12px;font-weight:400;margin-left:8px;">(点图例可隐藏 / 显示单个策略)</span></div>
+  <div id="compareChart"></div>
+</div>
+
+<div class="panel">
+  <div class="panel-title">🏆 策略收益排行榜 <span style="color:#6a7280;font-size:12px;font-weight:400;margin-left:8px;">(按总收益率排序)</span></div>
+  <div id="rankingChart"></div>
+</div>
+
+<div class="panel">
+  <div class="panel-title">📊 完整绩效对比表</div>
+  <table>
+    <thead>
+      <tr>
+        <th>#</th><th>策略</th>
+        <th class="right">总收益</th>
+        <th class="right">年化</th>
+        <th class="right">最大回撤</th>
+        <th class="right">夏普</th>
+        <th class="right">胜率</th>
+        <th class="right">交易数</th>
+        <th class="right">最终资产</th>
+        <th>评价</th>
+      </tr>
+    </thead>
+    <tbody id="cmpBody"></tbody>
+  </table>
+</div>
+
+<script>
+const COLORS = ['#4fc3f7', '#66bb6a', '#ffa726', '#ab47bc', '#ef5350', '#8892a6'];
+
+fetch('compare.json').then(r => r.json()).then(d => {
+  document.getElementById('meta').textContent = `· 标的：${d.stocks.join(', ')} · ${d.period_days} 个交易日`;
+
+  // ===== 净值对比图 =====
+  const series = d.strategies.map((s, i) => ({
+    name: s.name, type: 'line', data: s.nav, smooth: true, symbol: 'none',
+    lineStyle: { color: COLORS[i], width: 2 },
+  }));
+  series.push({
+    name: '持有 600519 (基准)', type: 'line', data: d.benchmark_nav, smooth: true, symbol: 'none',
+    lineStyle: { color: '#8892a6', width: 1.5, type: 'dashed' }
+  });
+  echarts.init(document.getElementById('compareChart'), 'dark').setOption({
+    backgroundColor: 'transparent',
+    grid: { left: 55, right: 30, top: 40, bottom: 30 },
+    tooltip: { trigger: 'axis' },
+    legend: { data: [...d.strategies.map(s => s.name), '持有 600519 (基准)'],
+               textStyle: { color: '#8892a6' }, top: 5, type: 'scroll' },
+    xAxis: { type: 'category', data: d.dates, axisLabel: { color: '#6a7280', fontSize: 10 },
+             boundaryGap: false, axisLine: { lineStyle: { color: '#2a3344' } } },
+    yAxis: { type: 'value', scale: true, axisLabel: { color: '#6a7280', fontSize: 10, formatter: v => v.toFixed(2) },
+             splitLine: { lineStyle: { color: '#1f2733' } }, axisLine: { show: false } },
+    series
+  });
+
+  // ===== 排行榜 =====
+  const sorted = [...d.strategies].sort((a, b) => b.total_return - a.total_return);
+  echarts.init(document.getElementById('rankingChart'), 'dark').setOption({
+    backgroundColor: 'transparent',
+    grid: { left: 130, right: 60, top: 10, bottom: 30 },
+    tooltip: { trigger: 'axis' },
+    xAxis: { type: 'value', axisLabel: { color: '#6a7280', fontSize: 10, formatter: v => v+'%' },
+             splitLine: { lineStyle: { color: '#1f2733' } }, axisLine: { show: false } },
+    yAxis: { type: 'category', data: sorted.map(s => s.name).reverse(),
+             axisLabel: { color: '#c8d0e0', fontSize: 12 }, axisLine: { lineStyle: { color: '#2a3344' } } },
+    series: [{
+      type: 'bar', barWidth: 18,
+      data: sorted.map(s => ({
+        value: s.total_return,
+        itemStyle: { color: s.total_return >= 0 ? '#66bb6a' : '#ef5350' }
+      })).reverse(),
+      label: { show: true, position: 'right', color: '#c8d0e0', fontSize: 12,
+               formatter: p => p.value.toFixed(2) + '%' }
+    }]
+  });
+
+  // ===== 表格 =====
+  const best = sorted[0], worst = sorted[sorted.length-1];
+  document.getElementById('cmpBody').innerHTML = sorted.map((s, i) => {
+    const rank = i + 1;
+    const rankCls = rank === 1 ? 'rank-1' : rank === 2 ? 'rank-2' : rank === 3 ? 'rank-3' : '';
+    let badge = '';
+    if (s.name === best.name) badge = '<span class="badge badge-best">🏆 最佳</span>';
+    else if (s.name === worst.name) badge = '<span class="badge badge-worst">⚠️ 最差</span>';
+    return `
+      <tr>
+        <td><span class="rank ${rankCls}">${rank}</span></td>
+        <td style="color:#e8edf5;font-weight:500;">${s.name}</td>
+        <td class="right ${s.total_return>=0?'pnl-up':'pnl-down'}" style="font-weight:600;">${(s.total_return>=0?'+':'')+s.total_return.toFixed(2)}%</td>
+        <td class="right ${s.annual_return>=0?'pnl-up':'pnl-down'}">${(s.annual_return>=0?'+':'')+s.annual_return.toFixed(2)}%</td>
+        <td class="right pnl-down">${s.max_drawdown.toFixed(2)}%</td>
+        <td class="right ${s.sharpe_ratio>=1?'pnl-up':s.sharpe_ratio>=0?'pnl-up':'pnl-down'}">${s.sharpe_ratio.toFixed(2)}</td>
+        <td class="right">${s.win_rate.toFixed(1)}%</td>
+        <td class="right">${s.total_trades}</td>
+        <td class="right">¥ ${(s.final_value/10000).toFixed(1)} 万</td>
+        <td>${badge}</td>
+      </tr>`;
+  }).join('');
+});
+</script>
+
+</body>
+</html>

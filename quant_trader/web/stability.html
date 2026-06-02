@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>策略稳定性 · 大爷的智能炒股助手</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+         background: #0a0e17; color: #c8d0e0; padding: 20px 28px; min-height: 100vh; }
+  .topbar { display: flex; align-items: center; gap: 16px; margin-bottom: 20px; }
+  .topbar a { color: #4fc3f7; text-decoration: none; font-size: 13px; }
+  .topbar h1 { color: #e8edf5; font-size: 20px; }
+  .topbar .meta { color: #6a7280; font-size: 13px; margin-left: 8px; }
+
+  .panel { background: #131825; border: 1px solid #232b3d; border-radius: 10px; padding: 18px 20px; margin-bottom: 16px; }
+  .panel-title { color: #c8d0e0; font-size: 14px; font-weight: 600; margin-bottom: 14px;
+                 display: flex; align-items: center; justify-content: space-between; }
+  .panel-title .meta { color: #6a7280; font-size: 12px; font-weight: 400; }
+
+  .verdict { padding: 16px 20px; border-radius: 10px; margin-bottom: 16px;
+             background: linear-gradient(135deg, rgba(102, 187, 106, 0.08), rgba(79, 195, 247, 0.08));
+             border: 1px solid rgba(102, 187, 106, 0.3); }
+  .verdict .head { color: #66bb6a; font-size: 16px; font-weight: 600; margin-bottom: 8px; }
+  .verdict .body { color: #c8d0e0; font-size: 13px; line-height: 1.7; }
+
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  #stabilityChart { width: 100%; height: 360px; }
+  #windowChart { width: 100%; height: 320px; }
+  #navChart { width: 100%; height: 360px; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th { color: #6a7280; text-align: left; padding: 9px 6px; border-bottom: 1px solid #1f2733; font-weight: 500; font-size: 11px; }
+  td { padding: 9px 6px; border-bottom: 1px solid #1a2032; font-family: monospace; }
+  tbody tr:hover { background: #1a2032; }
+  .right { text-align: right; }
+  .pnl-up { color: #66bb6a; }
+  .pnl-down { color: #ef5350; }
+  .best { background: rgba(102, 187, 106, 0.1); }
+  .worst { background: rgba(239, 83, 80, 0.1); }
+
+  .stocks-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .stock-chip { background: #1a2032; border: 1px solid #232b3d; padding: 3px 10px;
+                border-radius: 12px; font-size: 11px; color: #8892a6; }
+  .stock-chip .code { color: #4fc3f7; font-family: monospace; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <a href="index.html">← 返回主页</a>
+  <h1>📊 策略稳定性测试 <span class="meta" id="meta"></span></h1>
+</div>
+
+<div class="verdict" id="verdict"></div>
+
+<div class="panel">
+  <div class="panel-title">🎯 策略稳定性对比（多时间窗 + 12 只标的）<span class="meta">点图例切换</span></div>
+  <div id="stabilityChart"></div>
+</div>
+
+<div class="panel">
+  <div class="panel-title">📅 5 策略在各时间窗的收益</div>
+  <div id="windowChart"></div>
+</div>
+
+<div class="panel">
+  <div class="panel-title">📈 全量窗口净值曲线对比</div>
+  <div id="navChart"></div>
+</div>
+
+<div class="grid2">
+  <div class="panel">
+    <div class="panel-title">📋 完整数据表 <span class="meta">12 票 × 5 策略 × 4 窗口</span></div>
+    <table id="dataTable"></table>
+  </div>
+  <div class="panel">
+    <div class="panel-title">🧮 稳定性指标 <span class="meta">均收益 ± 标准差</span></div>
+    <table id="stabTable"></table>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-title">📦 测试样本（12 只标的）</div>
+  <div class="stocks-list" id="stocksList"></div>
+</div>
+
+<script>
+const COLORS = ['#4fc3f7', '#66bb6a', '#ffa726', '#ab47bc', '#ef5350'];
+
+fetch('stability.json').then(r => r.json()).then(d => {
+  document.getElementById('meta').textContent = `· ${d.stocks.length} 只标的 · ${d.windows.length} 个时间窗 · ${d.as_of}`;
+
+  // ===== 推荐结论 =====
+  const stab = d.stability;
+  const bestAvg = Object.entries(stab).sort((a, b) => b[1].avg_sharpe - a[1].avg_sharpe)[0];
+  const bestStable = Object.entries(stab).sort((a, b) => a[1].return_std - b[1].return_std)[0];
+  document.getElementById('verdict').innerHTML = `
+    <div class="head">🏆 推荐：<b>${bestAvg[0]}</b> 策略 — 平均夏普 <b>${bestAvg[1].avg_sharpe}</b>，${bestAvg[1].positive_windows}/${bestAvg[1].total_windows} 个时间窗正收益</div>
+    <div class="body">
+      <b>测试方法</b>：12 只跨行业标的（白酒/新能源/银行/医药/通信/光伏 等），
+      5 个内置策略在 3 个滚动时间窗（每段 6 个月）+ 1 个全量窗口（1.5 年）上分别回测。<br>
+      <b>发现</b>：${bestAvg[0]} 在收益和稳定性上综合最优（高收益 + 多窗口正收益），
+      <b>${bestStable[0]}</b> 收益标准差最小（${bestStable[1].return_std}）但收益为负 — 适合作为风险缓冲策略。
+      <br>
+      <b>低频交易建议</b>：${bestAvg[0]} 为主策略，${bestStable[0]} 为对冲（震荡市时 BOLL 自动占优）。MACD 在 4 个窗口中全部为负，建议排除。
+    </div>`;
+
+  // ===== 稳定性散点图 =====
+  const points = Object.entries(stab).map(([name, s], i) => ({
+    name, value: [s.avg_return, s.return_std, s.positive_windows],
+    itemStyle: { color: COLORS[i] }
+  }));
+  echarts.init(document.getElementById('stabilityChart'), 'dark').setOption({
+    backgroundColor: 'transparent',
+    grid: { left: 50, right: 30, top: 30, bottom: 50 },
+    tooltip: {
+      formatter: p => `<b>${p.data.name}</b><br>均收益: ${p.value[0]}%<br>标准差: ${p.value[1]}<br>正收益窗口: ${p.value[2]}/${stab[p.data.name].total_windows}`
+    },
+    xAxis: { name: '平均收益 (%)', nameTextStyle: { color: '#8892a6' },
+             type: 'value', axisLabel: { color: '#6a7280', fontSize: 10, formatter: '{value}%' },
+             splitLine: { lineStyle: { color: '#1f2733' } }, axisLine: { show: false } },
+    yAxis: { name: '收益标准差 (越小越稳)', nameTextStyle: { color: '#8892a6' },
+             type: 'value', axisLabel: { color: '#6a7280', fontSize: 10 },
+             splitLine: { lineStyle: { color: '#1f2733' } }, axisLine: { show: false } },
+    series: [{
+      type: 'scatter', symbolSize: v => 20 + v[2] * 12,
+      data: points, label: { show: true, formatter: '{b}', position: 'right', color: '#c8d0e0', fontSize: 11 }
+    }]
+  });
+
+  // ===== 各时间窗收益柱状图 =====
+  const strategies = Object.keys(d.results[d.windows[0]] || {});
+  const winData = d.windows.map(w => strategies.map(s => d.results[w]?.[s]?.total_return || 0));
+  echarts.init(document.getElementById('windowChart'), 'dark').setOption({
+    backgroundColor: 'transparent',
+    grid: { left: 50, right: 30, top: 30, bottom: 80 },
+    tooltip: { trigger: 'axis' },
+    legend: { data: strategies, textStyle: { color: '#8892a6' }, top: 0, type: 'scroll' },
+    xAxis: { type: 'category', data: d.windows,
+             axisLabel: { color: '#6a7280', fontSize: 10, interval: 0, rotate: 0 },
+             axisLine: { lineStyle: { color: '#2a3344' } } },
+    yAxis: { type: 'value', axisLabel: { color: '#6a7280', fontSize: 10, formatter: '{value}%' },
+             splitLine: { lineStyle: { color: '#1f2733' } }, axisLine: { show: false } },
+    series: strategies.map((s, i) => ({
+      name: s, type: 'bar', data: winData.map(arr => arr[i]),
+      itemStyle: { color: COLORS[i] }
+    }))
+  });
+
+  // ===== 全量窗口净值曲线 =====
+  const fullWin = d.windows[d.windows.length - 1];
+  if (d.nav_data[fullWin]) {
+    const series = strategies.map((s, i) => ({
+      name: s, type: 'line', data: d.nav_data[fullWin][s] || [],
+      smooth: true, symbol: 'none', lineStyle: { color: COLORS[i], width: 2 },
+    }));
+    echarts.init(document.getElementById('navChart'), 'dark').setOption({
+      backgroundColor: 'transparent',
+      grid: { left: 50, right: 20, top: 30, bottom: 30 },
+      tooltip: { trigger: 'axis' },
+      legend: { data: strategies, textStyle: { color: '#8892a6' }, top: 0 },
+      xAxis: { type: 'category', data: d.nav_data[fullWin][strategies[0]].map((_, i) => `T${i}`),
+               axisLabel: { show: false }, axisLine: { lineStyle: { color: '#2a3344' } } },
+      yAxis: { type: 'value', scale: true, axisLabel: { color: '#6a7280', fontSize: 10 },
+               splitLine: { lineStyle: { color: '#1f2733' } }, axisLine: { show: false } },
+      series
+    });
+  }
+
+  // ===== 完整数据表 =====
+  let html = '<thead><tr><th>策略</th>';
+  d.windows.forEach(w => html += `<th class="right">${w.split(':')[0]}</th>`);
+  html += '<th class="right">均收益</th></tr></thead><tbody>';
+  strategies.forEach(s => {
+    html += `<tr><td>${s}</td>`;
+    d.windows.forEach(w => {
+      const v = d.results[w]?.[s]?.total_return || 0;
+      html += `<td class="right ${v>=0?'pnl-up':'pnl-down'}">${v>=0?'+':''}${v}%</td>`;
+    });
+    const avg = stab[s].avg_return;
+    html += `<td class="right ${avg>=0?'pnl-up':'pnl-down'}" style="font-weight:600;">${avg>=0?'+':''}${avg}%</td>`;
+    html += '</tr>';
+  });
+  html += '</tbody>';
+  document.getElementById('dataTable').innerHTML = html;
+
+  // ===== 稳定性指标表 =====
+  let sh = '<thead><tr><th>策略</th><th class="right">均收益</th><th class="right">标准差</th><th class="right">均夏普</th><th class="right">正收益窗口</th></tr></thead><tbody>';
+  Object.entries(stab).sort((a,b) => b[1].avg_sharpe - a[1].avg_sharpe).forEach(([s, x]) => {
+    sh += `<tr>
+      <td>${s}</td>
+      <td class="right ${x.avg_return>=0?'pnl-up':'pnl-down'}">${x.avg_return>=0?'+':''}${x.avg_return}%</td>
+      <td class="right">${x.return_std}</td>
+      <td class="right ${x.avg_sharpe>=0?'pnl-up':'pnl-down'}">${x.avg_sharpe>=0?'+':''}${x.avg_sharpe}</td>
+      <td class="right">${x.positive_windows}/${x.total_windows}</td>
+    </tr>`;
+  });
+  sh += '</tbody>';
+  document.getElementById('stabTable').innerHTML = sh;
+
+  // ===== 样本列表 =====
+  document.getElementById('stocksList').innerHTML = d.stocks.map(s =>
+    `<span class="stock-chip"><span class="code">${s.code}</span> ${s.name} · ${s.sector}</span>`
+  ).join('');
+});
+</script>
+
+</body>
+</html>

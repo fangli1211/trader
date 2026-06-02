@@ -1,0 +1,136 @@
+# ============================================================
+# Quant Trader 配置中心
+# ============================================================
+
+# --- 数据库 ---
+database:
+  type: mysql          # mysql / sqlite
+  host: 192.168.65.1
+  port: 3306
+  user: root
+  password: "123456"
+  database: quant_trader
+  charset: utf8mb4
+  # SQLite 模式（本地开发用，不设 host/port）
+  # type: sqlite
+  # path: ./data/quant.db
+
+# --- 回测引擎 ---
+backtest:
+  initial_cash: 1000000        # 初始资金
+  commission: 0.0003           # 手续费率（万三）
+  slippage: 0.001              # 滑点比例
+  benchmark: "000300.SH"       # 基准指数
+
+# --- 交易风控 ---
+trading:
+  max_single_position: 0.20    # 单只最大仓位占比
+  max_daily_loss: 0.03         # 单日最大亏损比例
+  stop_loss: -0.08             # 止损线
+  take_profit: 0.20            # 止盈线
+  max_sector_exposure: 0.30    # 单行业最大敞口
+  rebalance_freq: weekly       # 调仓频率: daily/weekly/monthly
+  max_positions: 10            # 最大持仓数量
+
+# --- 策略配置 ---
+strategy:
+  name: ma_cross               # 默认策略
+  params:
+    short_window: 5
+    long_window: 20
+
+# 各策略参数（供主程序按需读取）
+macd:
+  fast_period: 12
+  slow_period: 26
+  signal_period: 9
+  min_periods: 35
+
+boll:
+  period: 20
+  std_dev: 2.0
+
+rsi:
+  period: 14
+  oversold: 30
+  overbought: 70
+
+momentum:
+  lookback_period: 20
+  hold_period: 5
+  top_n: 10
+
+# --- 选股条件 ---
+selection:
+  min_market_cap: 100          # 最小市值（亿）
+  max_market_cap: 1000         # 最大市值（亿）
+  min_volume: 50000            # 最小成交量
+  min_turnover_rate: 0.5       # 最小换手率
+  max_pe: 50                   # 最大市盈率
+  max_pb: 5                    # 最大市净率
+  min_growth: 0.10             # 最小增长率
+  min_rsi: 30                  # RSI 下限
+  max_rsi: 70                  # RSI 上限
+
+# --- 市场情绪因子 ---
+sentiment:
+  macro_weight: 0.30           # 宏观经济权重
+  policy_weight: 0.25          # 政策面权重
+  market_sentiment_weight: 0.25 # 市场情绪权重
+  capital_weight: 0.20         # 资金面权重
+  score_threshold: 0.60        # 综合评分阈值
+
+# --- 数据获取 ---
+data:
+  source: akshare              # akshare / tushare
+  update_mode: auto            # auto / manual / force
+  tushare_token: ""            # tushare token
+  cache_dir: ./data/cache      # 数据缓存目录
+  max_retries: 3               # 最大重试次数
+  retry_delay: 1               # 重试间隔（秒）
+
+# --- 实盘交易 ---
+live:
+  broker_type: yonghe          # yonghe / guotai / zixin
+  remote: false                # 是否远程连接
+  api_host: 127.0.0.1          # 远程 API 地址
+  api_port: 9000               # 远程 API 端口
+  commission_rate: 0.0003      # 手续费率
+  slippage_rate: 0.002         # 滑点率
+  watchlist: []                # 自选股列表 [{code, name, max_shares}]
+  auto_trade: false            # 自动交易
+  trade_interval: 30           # 轮询间隔（秒）
+
+# --- 通知配置 ---
+notify:
+  qqbot:
+    enabled: false
+    token: ""
+    channel_id: ""
+  email:
+    enabled: false
+    smtp_server: smtp.qq.com
+    smtp_port: 465
+    username: ""
+    password: ""
+    to_addresses: []
+  alert_log_file: ./data/alerts.json
+  alert_levels:                # 通知级别
+    - STOP_LOSS                # 止损
+    - TAKE_PROFIT              # 止盈
+    - SELECTION                # 选股结果
+    - DAILY_REPORT             # 日报
+    - ALERT                    # 预警
+
+# --- 日志 ---
+logging:
+  level: INFO                  # DEBUG / INFO / WARNING / ERROR
+  log_dir: ./logs
+  max_bytes: 10485760          # 单文件最大 10MB
+  backup_count: 5              # 保留 5 个备份文件
+
+# --- 系统 ---
+system:
+  timezone: Asia/Shanghai
+  pid_file: ./data/quant.pid
+  state_dir: ./data/state

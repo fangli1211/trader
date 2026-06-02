@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>早盘跟踪看板 · 大爷的智能炒股助手</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+         background: #0a0e17; color: #c8d0e0; padding: 20px 28px; min-height: 100vh; }
+  .topbar { display: flex; align-items: center; gap: 16px; margin-bottom: 20px; }
+  .topbar a { color: #4fc3f7; text-decoration: none; font-size: 13px; }
+  .topbar h1 { color: #e8edf5; font-size: 20px; }
+  .topbar .meta { color: #6a7280; font-size: 13px; margin-left: 8px; }
+
+  .hero {
+    background: linear-gradient(135deg, rgba(102, 187, 106, 0.1), rgba(79, 195, 247, 0.05));
+    border: 1px solid rgba(102, 187, 106, 0.3);
+    border-radius: 12px; padding: 24px 28px; margin-bottom: 16px;
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px;
+  }
+  .hero-item .l { color: #6a7280; font-size: 11px; margin-bottom: 6px; letter-spacing: 0.5px; }
+  .hero-item .v { color: #e8edf5; font-size: 28px; font-weight: 600; }
+  .hero-item .v.up { color: #66bb6a; }
+  .hero-item .v.down { color: #ef5350; }
+
+  .panel { background: #131825; border: 1px solid #232b3d; border-radius: 10px; padding: 18px 20px; margin-bottom: 16px; }
+  .panel-title { color: #c8d0e0; font-size: 14px; font-weight: 600; margin-bottom: 14px;
+                 display: flex; align-items: center; justify-content: space-between; }
+  .panel-title .meta { color: #6a7280; font-size: 12px; font-weight: 400; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { color: #6a7280; padding: 8px 6px; border-bottom: 1px solid #1f2733; text-align: left; font-size: 11px; }
+  td { padding: 10px 6px; border-bottom: 1px solid #1a2032; }
+  .right { text-align: right; }
+  .pnl-up { color: #66bb6a; }
+  .pnl-down { color: #ef5350; }
+  .stock-code { color: #4fc3f7; font-family: monospace; font-size: 12px; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 500; }
+  .badge-up { background: rgba(102, 187, 106, 0.15); color: #66bb6a; }
+  .badge-down { background: rgba(239, 83, 80, 0.15); color: #ef5350; }
+
+  .winrate-bar { background: #1a2032; border-radius: 6px; height: 24px; overflow: hidden; position: relative; }
+  .winrate-bar .fill { background: linear-gradient(90deg, #66bb6a, #4fc3f7); height: 100%; transition: width 0.3s; }
+  .winrate-bar .lbl { position: absolute; left: 12px; top: 4px; font-size: 12px; color: #fff; font-weight: 600; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <a href="../index.html">← 返回主页</a>
+  <h1>📊 早盘跟踪看板 <span class="meta" id="meta"></span></h1>
+</div>
+
+<div class="hero" id="hero"></div>
+
+<div class="panel">
+  <div class="panel-title">🎯 今日推荐 · 实际表现对照 <span class="meta" id="todayMeta"></span></div>
+  <table>
+    <thead>
+      <tr>
+        <th>代码</th><th>名称</th><th>板块</th>
+        <th class="right">昨收</th>
+        <th class="right">今开</th>
+        <th class="right">现价</th>
+        <th class="right">最高</th>
+        <th class="right">最低</th>
+        <th class="right">vs 昨收</th>
+        <th class="right">日内最高</th>
+        <th class="right">日内最低</th>
+        <th>结果</th>
+      </tr>
+    </thead>
+    <tbody id="tracksBody"></tbody>
+  </table>
+</div>
+
+<div class="panel">
+  <div class="panel-title">📈 历史累计胜率 <span class="meta" id="historyMeta"></span></div>
+  <table>
+    <thead>
+      <tr>
+        <th>日期</th>
+        <th class="right">推荐数</th>
+        <th class="right">命中数</th>
+        <th class="right">胜率</th>
+        <th class="right">vs 昨收均收益</th>
+        <th>胜率条</th>
+      </tr>
+    </thead>
+    <tbody id="historyBody"></tbody>
+  </table>
+</div>
+
+<div class="panel">
+  <div class="panel-title">ℹ️ 跟踪说明</div>
+  <ul style="color:#8892a6;font-size:12px;line-height:1.8;">
+    <li>早盘 9:00 跑 <code>morning_picker.py</code>，从 5524 只里精选 4 只 + 板块分散</li>
+    <li>下午 15:30 跑 <code>morning_tracker.py</code>，拉 4 只的实际表现</li>
+    <li><b>命中</b>定义：现价 > 昨收（即推荐的方向正确）</li>
+    <li><b>vs 昨收</b>：今日涨跌幅（A 股标准），最直观的"今天赚没赚"</li>
+    <li><b>日内最高/最低</b>：开盘后到跟踪时的最大涨幅/回撤，评估"是否值得买入持有"</li>
+    <li>胜率 ≥ 60% + 均收益为正 → 推荐策略有效</li>
+  </ul>
+</div>
+
+<script>
+// 默认加载今天的跟踪
+const today = new Date().toISOString().slice(0, 10);
+fetch(`./${today}_track.json`)
+  .then(r => r.ok ? r.json() : fetch('./2026-06-02_track.json').then(r=>r.json()))
+  .then(d => {
+    document.getElementById('meta').textContent = `· ${d.as_of} · 跟踪时间 ${d.generated_at.slice(11, 19)}`;
+    document.getElementById('todayMeta').textContent = `${d.rec_count} 只 · 命中 ${d.win_count}`;
+
+    // Hero
+    document.getElementById('hero').innerHTML = `
+      <div class="hero-item"><div class="l">推荐数</div><div class="v">${d.rec_count}</div></div>
+      <div class="hero-item"><div class="l">命中数 (vs 昨收)</div>
+        <div class="v ${d.win_count >= d.rec_count/2 ? 'up':'down'}">${d.win_count}</div></div>
+      <div class="hero-item"><div class="l">胜率</div>
+        <div class="v ${d.win_rate>=60?'up':d.win_rate>=40?'':'down'}">${d.win_rate}%</div></div>
+      <div class="hero-item"><div class="l">vs 昨收 均收益</div>
+        <div class="v ${d.avg_pct>=0?'up':'down'}">${d.avg_pct>=0?'+':''}${d.avg_pct.toFixed(2)}%</div></div>
+    `;
+
+    // 详细
+    document.getElementById('tracksBody').innerHTML = d.tracks.map(t => `
+      <tr>
+        <td class="stock-code">${t.code}</td>
+        <td>${t.name}</td>
+        <td style="color:#6a7280;font-size:11px;">${t.board}</td>
+        <td class="right">${t.prev_close}</td>
+        <td class="right">${t.today_open}</td>
+        <td class="right">${t.current}</td>
+        <td class="right">${t.high}</td>
+        <td class="right">${t.low}</td>
+        <td class="right ${t.pct_vs_prev>=0?'pnl-up':'pnl-down'}">${t.pct_vs_prev>=0?'+':''}${t.pct_vs_prev.toFixed(2)}%</td>
+        <td class="right pnl-up">+${t.pct_intra_high.toFixed(2)}%</td>
+        <td class="right pnl-down">${t.pct_intra_low.toFixed(2)}%</td>
+        <td><span class="badge ${t.win?'badge-up':'badge-down'}">${t.win?'🟢 命中':'🔴 未中'}</span></td>
+      </tr>
+    `).join('');
+
+    // 历史
+    if (d.history && d.history.length) {
+      document.getElementById('historyMeta').textContent = `${d.history.length} 天`;
+      document.getElementById('historyBody').innerHTML = d.history.slice().reverse().map(h => `
+        <tr>
+          <td>${h.date}</td>
+          <td class="right">${h.rec_count}</td>
+          <td class="right">${h.win_count}</td>
+          <td class="right ${h.win_rate>=60?'pnl-up':h.win_rate<40?'pnl-down':''}">${h.win_rate}%</td>
+          <td class="right ${h.avg_pct>=0?'pnl-up':'pnl-down'}">${h.avg_pct>=0?'+':''}${h.avg_pct.toFixed(2)}%</td>
+          <td><div class="winrate-bar"><div class="fill" style="width:${h.win_rate}%"></div>
+              <div class="lbl">${h.win_rate}%</div></div></td>
+        </tr>
+      `).join('');
+    } else {
+      document.getElementById('historyBody').innerHTML = '<tr><td colspan="6" style="text-align:center;color:#6a7280;padding:30px;">历史数据收集中（明天起累计）</td></tr>';
+    }
+  })
+  .catch(err => {
+    document.body.innerHTML = '<div style="text-align:center;padding:60px;color:#6a7280;">' +
+      '📊 今日跟踪报告还没生成<br><br>' +
+      '早盘 9:00 推荐 → 下午 15:30 自动跟踪<br>' +
+      '明天开始累计历史数据' +
+      '</div>';
+  });
+</script>
+
+</body>
+</html>

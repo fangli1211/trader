@@ -1,0 +1,69 @@
+{
+  "as_of": "2026-06-03",
+  "generated_at": "2026-06-03T06:05:16.798947",
+  "candidates_count": 150,
+  "scanned_count": 149,
+  "recommendations": [
+    {
+      "code": "688777",
+      "name": "中控技术",
+      "board": "科创板",
+      "price": 94.09,
+      "pct_change": 6.36,
+      "amount_yi": 3292.09,
+      "score": 4.5,
+      "buy_count": 2,
+      "details": [
+        {
+          "strategy": "BOLL",
+          "action": "BUY",
+          "reason": "布林带上轨突破 94.09 > 93.87"
+        },
+        {
+          "strategy": "MOM",
+          "action": "BUY",
+          "reason": "动量策略: 14.44%"
+        }
+      ]
+    },
+    {
+      "code": "688079",
+      "name": "美迪凯",
+      "board": "科创板",
+      "price": 26.76,
+      "pct_change": 20.0,
+      "amount_yi": 556.23,
+      "score": 4.5,
+      "buy_count": 2,
+      "details": [
+        {
+          "strategy": "BOLL",
+          "action": "BUY",
+          "reason": "布林带上轨突破 26.76 > 26.34"
+        },
+        {
+          "strategy": "MOM",
+          "action": "BUY",
+          "reason": "动量策略: 77.22%"
+        }
+      ]
+    },
+    {
+      "code": "000725",
+      "name": "京东方Ａ",
+      "board": "深A主板",
+      "price": 5.47,
+      "pct_change": 2.05,
+      "amount_yi": 165.51,
+      "score": 2.5,
+      "buy_count": 1,
+      "details": [
+        {
+          "strategy": "MOM",
+          "action": "BUY",
+          "reason": "动量策略: 30.86%"
+        }
+      ]
+    }
+  ]
+}

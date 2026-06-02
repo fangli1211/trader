@@ -1,0 +1,28 @@
+# 量化交易框架 - 依赖清单
+# 核心数据处理
+pandas>=2.0.0
+numpy>=1.24.0
+pyyaml>=6.0
+
+# 数据获取（腾讯/东方财富）
+requests>=2.31.0
+urllib3>=2.0.0
+
+# 数据库
+pymysql>=1.1.0
+sqlalchemy>=2.0.0
+
+# 回测/分析
+scipy>=1.10.0
+
+# 可视化
+pyecharts>=2.0.0
+
+# 定时任务
+apscheduler>=3.10.0
+
+# 实盘交易
+easytrader>=0.23.0
+
+# 可选
+tushare>=1.4.0

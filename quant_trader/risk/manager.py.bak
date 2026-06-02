@@ -1,0 +1,117 @@
+"""
+风控模块
+仓位管理、止损止盈、集中度控制
+"""
+from config.config import Config
+
+
+class RiskManager:
+    """风控管理器"""
+    
+    def __init__(self, config: dict = None):
+        self.config = config or {}
+        self.max_single_position = self.config.get('max_single_position', 0.2)
+        self.max_daily_loss = self.config.get('max_daily_loss', 0.03)
+        self.stop_loss = self.config.get('stop_loss', -0.08)
+        self.max_sector_exposure = self.config.get('max_sector_exposure', 0.30)
+        self.max_positions = 10
+        self.daily_loss = 0.0
+        self.positions = {}  # 当前持仓
+        self.sector_exposure = {}  # 行业集中度
+        
+    def check_position_limit(self, total_assets: float, stock_code: str, shares: int, price: float) -> dict:
+        """检查仓位限制"""
+        position_value = shares * price
+        position_ratio = position_value / total_assets if total_assets > 0 else 1.0
+        
+        # 单票仓位检查
+        if position_ratio > self.max_single_position:
+            max_shares = int((total_assets * self.max_single_position) / price)
+            max_shares = (max_shares // 100) * 100  # 取整到100股
+            
+            return {
+                'allowed': False,
+                'reason': f'单票仓位超限: {position_ratio:.2%} > {self.max_single_position:.0%}',
+                'max_shares': max_shares
+            }
+        
+        # 持仓数量检查
+        if len(self.positions) >= self.max_positions:
+            return {
+                'allowed': False,
+                'reason': f'持仓数量已达上限: {len(self.positions)} >= {self.max_positions}'
+            }
+        
+        return {
+            'allowed': True,
+            'reason': '仓位正常'
+        }
+    
+    def check_stop_loss(self, stock_code: str, cost_price: float, current_price: float) -> dict:
+        """检查止损"""
+        pnl_pct = (current_price - cost_price) / cost_price
+        
+        if pnl_pct <= self.stop_loss:
+            return {
+                'triggered': True,
+                'stock_code': stock_code,
+                'pnl_pct': pnl_pct,
+                'stop_loss': self.stop_loss,
+                'reason': f'触发止损线: {pnl_pct:.2%} <= {self.stop_loss:.0%}'
+            }
+        
+        return {
+            'triggered': False,
+            'stock_code': stock_code,
+            'pnl_pct': pnl_pct
+        }
+    
+    def check_daily_loss(self, daily_pnl: float, total_assets: float) -> dict:
+        """检查当日亏损"""
+        daily_loss_pct = daily_pnl / total_assets if total_assets > 0 else 0
+        
+        if daily_loss_pct <= -self.max_daily_loss:
+            return {
+                'triggered': True,
+                'daily_loss_pct': daily_loss_pct,
+                'max_daily_loss': self.max_daily_loss,
+                'reason': f'触发当日亏损限制: {daily_loss_pct:.2%} <= -{self.max_daily_loss:.0%}'
+            }
+        
+        return {
+            'triggered': False,
+            'daily_loss_pct': daily_loss_pct
+        }
+    
+    def update_position(self, stock_code: str, shares: int, price: float, action: str):
+        """更新持仓"""
+        if action == 'BUY':
+            if stock_code in self.positions:
+                old_shares = self.positions[stock_code]['shares']
+                old_cost = self.positions[stock_code]['cost']
+                new_shares = old_shares + shares
+                new_cost = (old_shares * old_cost + shares * price) / new_shares
+                self.positions[stock_code]['shares'] = new_shares
+                self.positions[stock_code]['cost'] = new_cost
+            else:
+                self.positions[stock_code] = {
+                    'shares': shares,
+                    'cost': price
+                }
+        elif action == 'SELL':
+            if stock_code in self.positions:
+                self.positions[stock_code]['shares'] -= shares
+                if self.positions[stock_code]['shares'] <= 0:
+                    del self.positions[stock_code]
+    
+    def get_risk_summary(self, total_assets: float) -> dict:
+        """获取风控摘要"""
+        return {
+            'total_assets': total_assets,
+            'positions_count': len(self.positions),
+            'max_positions': self.max_positions,
+            'max_single_position': self.max_single_position,
+            'max_daily_loss': self.max_daily_loss,
+            'stop_loss': self.stop_loss,
+            'sector_exposure': self.sector_exposure
+        }

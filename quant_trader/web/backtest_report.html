@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>回测详细报告 · 大爷的智能炒股助手</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+         background: #0a0e17; color: #c8d0e0; padding: 20px 28px; min-height: 100vh; }
+  .topbar { display: flex; align-items: center; gap: 16px; margin-bottom: 20px; }
+  .topbar a { color: #4fc3f7; text-decoration: none; font-size: 13px; }
+  .topbar h1 { color: #e8edf5; font-size: 20px; }
+  .topbar h1 span { color: #6a7280; font-size: 13px; margin-left: 8px; }
+
+  .kpi-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; margin-bottom: 20px; }
+  .kpi { background: #131825; border: 1px solid #232b3d; border-radius: 8px; padding: 14px 16px; }
+  .kpi .l { color: #6a7280; font-size: 11px; margin-bottom: 6px; }
+  .kpi .v { color: #e8edf5; font-size: 20px; font-weight: 600; }
+  .kpi .v.up { color: #66bb6a; }
+  .kpi .v.down { color: #ef5350; }
+
+  .panel { background: #131825; border: 1px solid #232b3d; border-radius: 10px; padding: 18px 20px; margin-bottom: 16px; }
+  .panel-title { display: flex; align-items: center; justify-content: space-between;
+                 color: #c8d0e0; font-size: 14px; font-weight: 600; margin-bottom: 14px; }
+  .panel-title .meta { color: #6a7280; font-size: 12px; font-weight: 400; }
+  #navChart { width: 100%; height: 280px; }
+  #klineChart { width: 100%; height: 380px; }
+
+  .kline-tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+  .kline-tabs button { background: #1a2032; color: #8892a6; border: 1px solid #232b3d;
+                       padding: 6px 14px; border-radius: 6px; cursor: pointer; font-size: 12px; }
+  .kline-tabs button.active { background: #4fc3f7; color: #0a0e17; border-color: #4fc3f7; }
+
+  .grid2 { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th { color: #6a7280; text-align: left; padding: 8px 6px; border-bottom: 1px solid #1f2733; font-weight: 500; }
+  td { padding: 8px 6px; border-bottom: 1px solid #1a2032; }
+  .right { text-align: right; }
+  .action-buy { color: #66bb6a; font-weight: 500; }
+  .action-sell { color: #ef5350; font-weight: 500; }
+  .pnl-up { color: #66bb6a; }
+  .pnl-down { color: #ef5350; }
+
+  /* Monthly returns bar */
+  #monthlyChart { width: 100%; height: 200px; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <a href="index.html">← 返回主页</a>
+  <h1>📊 回测详细报告 <span id="subTitle"></span></h1>
+</div>
+
+<div class="kpi-grid" id="kpiGrid"></div>
+
+<div class="panel">
+  <div class="panel-title">📈 净值曲线 vs 标的持有 <span class="meta" id="navMeta"></span></div>
+  <div id="navChart"></div>
+</div>
+
+<div class="panel">
+  <div class="panel-title">🕯️ K 线 + 买卖点 <span class="meta">点击切换标的</span></div>
+  <div class="kline-tabs" id="klineTabs"></div>
+  <div id="klineChart"></div>
+</div>
+
+<div class="grid2">
+  <div class="panel">
+    <div class="panel-title">📋 交易明细 <span class="meta" id="tradesMeta"></span></div>
+    <table>
+      <thead><tr>
+        <th>日期</th><th>动作</th><th>代码</th><th>价格</th>
+        <th class="right">股数</th><th class="right">金额</th><th class="right">盈亏</th><th>信号</th>
+      </tr></thead>
+      <tbody id="tradesBody"></tbody>
+    </table>
+  </div>
+  <div class="panel">
+    <div class="panel-title">📅 月度收益 <span class="meta" id="monthlyMeta"></span></div>
+    <div id="monthlyChart"></div>
+  </div>
+</div>
+
+<script>
+let currentKlineCode = '600519';
+
+fetch('backtest_full.json').then(r => r.json()).then(d => {
+  document.getElementById('subTitle').textContent = d.strategy + ' · ' + d.period.start + ' ~ ' + d.period.end;
+  document.getElementById('navMeta').textContent = `${d.period.days} 个交易日 · ${d.stocks.join(', ')}`;
+
+  // ===== KPI =====
+  const p = d.performance;
+  const kpis = [
+    { l: '总资产',     v: '¥ ' + Math.round(p.final_value).toLocaleString() },
+    { l: '总收益',     v: (p.total_return>=0?'+':'') + p.total_return.toFixed(2)+'%', cls: p.total_return>=0?'up':'down' },
+    { l: '年化收益',   v: (p.annual_return>=0?'+':'') + p.annual_return.toFixed(2)+'%', cls: p.annual_return>=0?'up':'down' },
+    { l: '最大回撤',   v: p.max_drawdown.toFixed(2)+'%', cls: 'down' },
+    { l: '夏普比率',   v: p.sharpe_ratio.toFixed(2) },
+    { l: '胜率 / 笔数', v: p.win_rate.toFixed(1)+'% / '+p.total_trades },
+  ];
+  document.getElementById('kpiGrid').innerHTML = kpis.map(k =>
+    `<div class="kpi"><div class="l">${k.l}</div><div class="v ${k.cls||''}">${k.v}</div></div>`
+  ).join('');
+
+  // ===== 净值曲线 =====
+  const dates = d.nav_series.map(x => x[0].slice(5));
+  const navs = d.nav_series.map(x => x[1]);
+  const bench = d.benchmark_nav;
+  echarts.init(document.getElementById('navChart'), 'dark').setOption({
+    backgroundColor: 'transparent',
+    grid: { left: 50, right: 20, top: 30, bottom: 30 },
+    tooltip: { trigger: 'axis' },
+    legend: { data: ['策略净值', '持有 600519 (基准)'], textStyle: { color: '#8892a6' }, top: 0 },
+    xAxis: { type: 'category', data: dates, axisLabel: { color: '#6a7280', fontSize: 10 }, boundaryGap: false, axisLine: { lineStyle: { color: '#2a3344' } } },
+    yAxis: { type: 'value', scale: true, axisLabel: { color: '#6a7280', fontSize: 10 }, splitLine: { lineStyle: { color: '#1f2733' } }, axisLine: { show: false } },
+    series: [
+      { name: '策略净值', type: 'line', data: navs, smooth: true, symbol: 'none', lineStyle: { color: '#4fc3f7', width: 2 },
+        areaStyle: { color: 'rgba(79, 195, 247, 0.1)' } },
+      { name: '持有 600519 (基准)', type: 'line', data: bench, smooth: true, symbol: 'none', lineStyle: { color: '#8892a6', width: 1.5, type: 'dashed' } },
+    ]
+  });
+
+  // ===== K 线 tabs =====
+  const tabs = document.getElementById('klineTabs');
+  d.stocks.forEach(code => {
+    const btn = document.createElement('button');
+    btn.textContent = code + ' ' + d.stock_names[code];
+    if (code === currentKlineCode) btn.classList.add('active');
+    btn.onclick = () => {
+      currentKlineCode = code;
+      tabs.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderKline(d);
+    };
+    tabs.appendChild(btn);
+  });
+  renderKline(d);
+
+  // ===== 交易明细 =====
+  document.getElementById('tradesMeta').textContent = `共 ${d.trades.length} 笔 (买 ${d.trades.filter(t=>t.action==='BUY').length} / 卖 ${d.trades.filter(t=>t.action==='SELL').length})`;
+  document.getElementById('tradesBody').innerHTML = d.trades.map(t => `
+    <tr>
+      <td>${t.date.slice(5)}</td>
+      <td class="action-${t.action.toLowerCase()}">${t.action === 'BUY' ? '▲ 买入' : '▼ 卖出'}</td>
+      <td style="color:#4fc3f7;">${t.code}</td>
+      <td>${t.price.toFixed(2)}</td>
+      <td class="right">${t.shares}</td>
+      <td class="right">${Math.round(t.amount).toLocaleString()}</td>
+      <td class="right ${t.pnl>=0?'pnl-up':'pnl-down'}">${(t.pnl>=0?'+':'')+Math.round(t.pnl).toLocaleString()}</td>
+      <td style="color:#6a7280;font-size:11px;">${t.reason}</td>
+    </tr>`).join('');
+
+  // ===== 月度收益 =====
+  document.getElementById('monthlyMeta').textContent = d.monthly_returns.length + ' 个月';
+  echarts.init(document.getElementById('monthlyChart'), 'dark').setOption({
+    backgroundColor: 'transparent',
+    grid: { left: 50, right: 20, top: 20, bottom: 30 },
+    tooltip: { trigger: 'axis' },
+    xAxis: { type: 'category', data: d.monthly_returns.map(m=>m.month), axisLabel: { color: '#6a7280', fontSize: 10 }, axisLine: { lineStyle: { color: '#2a3344' } } },
+    yAxis: { type: 'value', axisLabel: { color: '#6a7280', fontSize: 10, formatter: v => v.toFixed(1)+'%' }, splitLine: { lineStyle: { color: '#1f2733' } }, axisLine: { show: false } },
+    series: [{
+      type: 'bar', data: d.monthly_returns.map(m => ({
+        value: m.return_pct,
+        itemStyle: { color: m.return_pct >= 0 ? '#66bb6a' : '#ef5350' }
+      })),
+      label: { show: true, position: 'top', color: '#8892a6', fontSize: 10, formatter: p => p.value.toFixed(1)+'%' }
+    }]
+  });
+});
+
+function renderKline(d) {
+  const k = d.kline_data[currentKlineCode];
+  const trades = d.trades.filter(t => t.code === currentKlineCode);
+  const dateSet = new Set(k.map(x => x.date));
+  const tradeMap = {};
+  trades.forEach(t => { if (dateSet.has(t.date)) tradeMap[t.date] = t; });
+
+  // markPoint data
+  const buyData = [], sellData = [];
+  Object.entries(tradeMap).forEach(([date, t]) => {
+    if (t.action === 'BUY') buyData.push({ name: '买入', coord: [date.slice(5), t.price], value: 'B', itemStyle: { color: '#66bb6a' } });
+    else sellData.push({ name: '卖出', coord: [date.slice(5), t.price], value: 'S', itemStyle: { color: '#ef5350' } });
+  });
+
+  echarts.init(document.getElementById('klineChart'), 'dark').setOption({
+    backgroundColor: 'transparent',
+    grid: { left: 55, right: 50, top: 30, bottom: 60 },
+    tooltip: { trigger: 'axis', axisPointer: { type: 'cross' } },
+    legend: { data: ['K线', 'MA5', 'MA15'], textStyle: { color: '#8892a6' }, top: 0 },
+    xAxis: {
+      type: 'category', data: k.map(x => x.date.slice(5)),
+      axisLabel: { color: '#6a7280', fontSize: 10 }, axisLine: { lineStyle: { color: '#2a3344' } },
+      boundaryGap: false, splitLine: { show: false }
+    },
+    yAxis: { scale: true, axisLabel: { color: '#6a7280', fontSize: 10 }, splitLine: { lineStyle: { color: '#1f2733' } }, axisLine: { show: false } },
+    dataZoom: [
+      { type: 'inside', start: 0, end: 100 },
+      { type: 'slider', start: 0, end: 100, height: 18, bottom: 10, textStyle: { color: '#6a7280' }, borderColor: '#232b3d', fillerColor: 'rgba(79, 195, 247, 0.15)' }
+    ],
+    series: [
+      {
+        name: 'K线', type: 'candlestick', data: k.map(x => [x.open, x.close, x.low, x.high]),
+        itemStyle: { color: '#66bb6a', color0: '#ef5350', borderColor: '#66bb6a', borderColor0: '#ef5350' },
+        markPoint: {
+          symbol: 'pin', symbolSize: 38,
+          data: [
+            ...buyData.map(b => ({ ...b, label: { fontSize: 11, color: '#fff' } })),
+            ...sellData.map(s => ({ ...s, label: { fontSize: 11, color: '#fff' } })),
+          ],
+        },
+      },
+      { name: 'MA5', type: 'line', data: ma(k.map(x=>x.close), 5), smooth: true, symbol: 'none', lineStyle: { color: '#ffa726', width: 1 } },
+      { name: 'MA15', type: 'line', data: ma(k.map(x=>x.close), 15), smooth: true, symbol: 'none', lineStyle: { color: '#ab47bc', width: 1 } },
+    ]
+  });
+}
+
+function ma(arr, n) {
+  return arr.map((_, i) => i < n-1 ? null : (arr.slice(i-n+1, i+1).reduce((a,b)=>a+b,0)/n).toFixed(2));
+}
+</script>
+
+</body>
+</html>

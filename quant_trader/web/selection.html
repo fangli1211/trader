@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>选股 / 研判 · 大爷的智能炒股助手</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+         background: #0a0e17; color: #c8d0e0; padding: 20px 28px; min-height: 100vh; }
+  .topbar { display: flex; align-items: center; gap: 16px; margin-bottom: 20px; }
+  .topbar a { color: #4fc3f7; text-decoration: none; font-size: 13px; }
+  .topbar h1 { color: #e8edf5; font-size: 20px; }
+  .topbar .badge { background: rgba(255, 167, 38, 0.15); color: #ffa726; padding: 3px 10px;
+                   border-radius: 12px; font-size: 11px; margin-left: 8px; }
+
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .panel { background: #131825; border: 1px solid #232b3d; border-radius: 10px; padding: 18px 20px; }
+  .panel-title { color: #c8d0e0; font-size: 14px; font-weight: 600; margin-bottom: 14px;
+                 display: flex; align-items: center; justify-content: space-between; }
+  .panel-title .meta { color: #6a7280; font-size: 12px; font-weight: 400; }
+
+  .score-card {
+    background: linear-gradient(135deg, #131825 0%, #1a2032 100%);
+    border: 1px solid #232b3d; border-radius: 8px; padding: 14px 16px; margin-bottom: 10px;
+    display: flex; align-items: center; gap: 14px;
+  }
+  .score-circle {
+    width: 50px; height: 50px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; font-weight: 700; color: #0a0e17;
+  }
+  .score-info { flex: 1; }
+  .score-info .name { color: #e8edf5; font-size: 14px; font-weight: 600; }
+  .score-info .code { color: #4fc3f7; font-family: monospace; font-size: 11px; }
+  .score-info .tags { margin-top: 4px; }
+  .score-info .tag { display: inline-block; padding: 1px 6px; border-radius: 8px; font-size: 10px;
+                      background: rgba(79, 195, 247, 0.15); color: #4fc3f7; margin-right: 4px; }
+  .score-info .tag.warn { background: rgba(255, 167, 38, 0.15); color: #ffa726; }
+  .score-info .tag.up { background: rgba(102, 187, 106, 0.15); color: #66bb6a; }
+
+  .radar-wrap { display: flex; gap: 16px; align-items: center; }
+  #radarChart { width: 260px; height: 260px; }
+  .score-bars { flex: 1; }
+  .bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .bar-row .lbl { color: #8892a6; font-size: 12px; width: 70px; }
+  .bar-row .bar { flex: 1; height: 8px; background: #1a2032; border-radius: 4px; overflow: hidden; }
+  .bar-row .fill { height: 100%; background: linear-gradient(90deg, #4fc3f7, #66bb6a); }
+  .bar-row .val { color: #e8edf5; font-size: 12px; font-weight: 500; width: 40px; text-align: right; }
+
+  .alert-list .alert {
+    padding: 10px 14px; border-radius: 6px; margin-bottom: 8px;
+    background: #1a2032; border-left: 3px solid #ffa726;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .alert.critical { border-left-color: #ef5350; }
+  .alert.info { border-left-color: #4fc3f7; }
+  .alert .time { color: #6a7280; font-size: 11px; }
+  .alert .body { flex: 1; color: #c8d0e0; font-size: 13px; }
+
+  .placeholder {
+    text-align: center; padding: 40px 20px; color: #6a7280; font-size: 13px;
+    background: #0a0e17; border: 1px dashed #232b3d; border-radius: 8px;
+  }
+  .placeholder .icon { font-size: 36px; margin-bottom: 10px; }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+</head>
+<body>
+
+<div class="topbar">
+  <a href="index.html">← 返回主页</a>
+  <h1>🎯 选股 / 研判 <span class="badge">框架 · 待接入数据</span></h1>
+</div>
+
+<div class="grid">
+  <!-- 候选标的 -->
+  <div class="panel">
+    <div class="panel-title">⭐ 今日推荐 <span class="meta">多因子评分</span></div>
+    <div id="stockList"></div>
+  </div>
+
+  <!-- 雷达图 + 评分卡 -->
+  <div class="panel">
+    <div class="panel-title">🕸️ 综合评分卡 <span class="meta">600519 · 贵州茅台</span></div>
+    <div class="radar-wrap">
+      <div id="radarChart"></div>
+      <div class="score-bars" id="scoreBars"></div>
+    </div>
+  </div>
+
+  <!-- 舆情预警 -->
+  <div class="panel">
+    <div class="panel-title">⚠️ 舆情 / 事件预警 <span class="meta">最近 24h</span></div>
+    <div class="alert-list" id="alertList"></div>
+  </div>
+
+  <!-- 板块联动 -->
+  <div class="panel">
+    <div class="panel-title">🔗 板块联动分析 <span class="meta">产业链传导</span></div>
+    <div class="placeholder">
+      <div class="icon">🔌</div>
+      研判模块（宏观 / 政策 / 舆情 / 资金）数据源接入中
+      <br><br>
+      <span style="color:#8892a6;">计划接入：akshare · 东方财富 · 雪球 · 财联社</span>
+    </div>
+  </div>
+</div>
+
+<script>
+// Mock 候选标的（待接入真实多因子评分）
+const candidates = [
+  { code: '600519', name: '贵州茅台', score: 86, tags: [['白酒龙头','up'], ['政策利好','up'], ['机构重仓','']], reasons: ['消费复苏主线', 'PE 回落至 28x 合理区间'] },
+  { code: '300750', name: '宁德时代', score: 78, tags: [['新能源',''], ['海外扩张','up'], ['估值偏高','warn']] },
+  { code: '000858', name: '五粮液',   score: 72, tags: [['白酒',''], ['估值修复','up']] },
+  { code: '002594', name: '比亚迪',   score: 68, tags: [['新能源车',''], ['出口数据亮眼','up'], ['竞争加剧','warn']] },
+  { code: '601318', name: '中国平安', score: 65, tags: [['保险',''], ['地产风险','warn']] },
+];
+
+function colorOf(s) {
+  if (s >= 80) return '#66bb6a';
+  if (s >= 60) return '#ffa726';
+  return '#ef5350';
+}
+document.getElementById('stockList').innerHTML = candidates.map(c => `
+  <div class="score-card">
+    <div class="score-circle" style="background:${colorOf(c.score)};">${c.score}</div>
+    <div class="score-info">
+      <div class="name">${c.name} <span class="code">${c.code}</span></div>
+      <div class="tags">${c.tags.map(([t, cls]) => `<span class="tag ${cls}">${t}</span>`).join('')}</div>
+    </div>
+    <div style="color:#6a7280;font-size:18px;">›</div>
+  </div>`).join('');
+
+// 雷达图（5 维评分）
+const dims = [
+  { name: '宏观景气', max: 100 },
+  { name: '政策热度', max: 100 },
+  { name: '舆情情绪', max: 100 },
+  { name: '资金博弈', max: 100 },
+  { name: '技术形态', max: 100 },
+];
+const values = [85, 78, 70, 82, 88];
+echarts.init(document.getElementById('radarChart'), 'dark').setOption({
+  backgroundColor: 'transparent',
+  radar: { indicator: dims, shape: 'polygon', splitNumber: 4,
+    axisName: { color: '#8892a6', fontSize: 11 },
+    splitLine: { lineStyle: { color: '#232b3d' } },
+    splitArea: { areaStyle: { color: ['rgba(79, 195, 247, 0.02)', 'rgba(79, 195, 247, 0.05)'] } },
+    axisLine: { lineStyle: { color: '#232b3d' } } },
+  series: [{
+    type: 'radar', data: [{ value: values, name: '茅台综合',
+      areaStyle: { color: 'rgba(79, 195, 247, 0.25)' },
+      lineStyle: { color: '#4fc3f7', width: 2 },
+      itemStyle: { color: '#4fc3f7' } }],
+  }]
+});
+
+// 评分条
+document.getElementById('scoreBars').innerHTML = dims.map((d, i) => `
+  <div class="bar-row">
+    <div class="lbl">${d.name}</div>
+    <div class="bar"><div class="fill" style="width:${values[i]}%;"></div></div>
+    <div class="val">${values[i]}</div>
+  </div>`).join('');
+
+// 预警
+const alerts = [
+  { time: '14:32', level: 'critical', body: '<b style="color:#ef5350;">[立案调查]</b> 某 ST 股发布证监会立案公告，建议规避' },
+  { time: '11:08', level: '',          body: '<b>[高管减持]</b> 某科创板公司董事拟减持不超 1.5% 股份' },
+  { time: '10:21', level: 'info',     body: '<b style="color:#4fc3f7;">[政策催化]</b> 央行下调存款准备金率 0.25%，释放流动性约 5,000 亿' },
+  { time: '09:15', level: '',          body: '<b>[舆情异动]</b> 茅台讨论量较昨日 +180%，情绪值 0.72 (看多)' },
+];
+document.getElementById('alertList').innerHTML = alerts.map(a => `
+  <div class="alert ${a.level}">
+    <div class="time">${a.time}</div>
+    <div class="body">${a.body}</div>
+  </div>`).join('');
+</script>
+
+</body>
+</html>

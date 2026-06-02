@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>数据中心 · 大爷的智能炒股助手</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+         background: #0a0e17; color: #c8d0e0; padding: 20px 28px; min-height: 100vh; }
+  .topbar { display: flex; align-items: center; gap: 16px; margin-bottom: 20px; }
+  .topbar a { color: #4fc3f7; text-decoration: none; font-size: 13px; }
+  .topbar h1 { color: #e8edf5; font-size: 20px; }
+  .topbar .meta { color: #6a7280; font-size: 13px; margin-left: 8px; }
+
+  .overview {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px;
+  }
+  .stat {
+    background: #131825; border: 1px solid #232b3d; border-radius: 10px; padding: 16px 20px;
+  }
+  .stat .l { color: #6a7280; font-size: 11px; margin-bottom: 6px; letter-spacing: 0.5px; }
+  .stat .v { color: #e8edf5; font-size: 22px; font-weight: 600; }
+  .stat .v.up { color: #66bb6a; }
+  .stat .v.down { color: #ef5350; }
+
+  .market-bar {
+    background: #131825; border: 1px solid #232b3d; border-radius: 10px;
+    padding: 16px 20px; margin-bottom: 20px;
+  }
+  .market-bar-row { display: flex; height: 22px; border-radius: 4px; overflow: hidden; margin-top: 10px; }
+  .market-bar-row .seg { display: flex; align-items: center; justify-content: center;
+                          font-size: 12px; font-weight: 600; color: #0a0e17; }
+  .seg.up { background: #66bb6a; }
+  .seg.down { background: #ef5350; }
+  .seg.flat { background: #6a7280; }
+  .market-bar-legend { display: flex; gap: 16px; margin-top: 8px; font-size: 12px; color: #8892a6; }
+  .market-bar-legend .dot { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; }
+
+  .grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+  .panel { background: #131825; border: 1px solid #232b3d; border-radius: 10px; padding: 18px 20px; }
+  .panel-title { color: #c8d0e0; font-size: 14px; font-weight: 600; margin-bottom: 14px;
+                 display: flex; align-items: center; justify-content: space-between; }
+  .panel-title .badge { background: rgba(102, 187, 106, 0.15); color: #66bb6a;
+                         padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 500; }
+  .panel-title .badge.down { background: rgba(239, 83, 80, 0.15); color: #ef5350; }
+  .panel-title .meta { color: #6a7280; font-size: 12px; font-weight: 400; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th { color: #6a7280; text-align: left; padding: 8px 6px; border-bottom: 1px solid #1f2733; font-weight: 500; font-size: 11px; }
+  td { padding: 7px 6px; border-bottom: 1px solid #1a2032; }
+  tbody tr:hover { background: #1a2032; }
+  .right { text-align: right; }
+  .pnl-up { color: #66bb6a; }
+  .pnl-down { color: #ef5350; }
+  .stock-code { color: #4fc3f7; font-family: monospace; font-size: 11px; }
+  .market-tag { display: inline-block; padding: 1px 5px; border-radius: 3px; font-size: 10px;
+                background: #232b3d; color: #8892a6; margin-left: 4px; }
+
+  /* Search & list */
+  .search-bar { background: #131825; border: 1px solid #232b3d; border-radius: 10px;
+                padding: 16px 20px; margin-bottom: 12px;
+                display: flex; gap: 12px; align-items: center; }
+  .search-bar input { flex: 1; background: #0a0e17; border: 1px solid #232b3d; color: #e8edf5;
+                      padding: 9px 14px; border-radius: 6px; font-size: 14px; }
+  .search-bar input:focus { outline: none; border-color: #4fc3f7; }
+  .search-bar select { background: #0a0e17; border: 1px solid #232b3d; color: #c8d0e0;
+                       padding: 9px 12px; border-radius: 6px; font-size: 13px; }
+  .search-bar .count { color: #6a7280; font-size: 12px; }
+
+  .stock-table { background: #131825; border: 1px solid #232b3d; border-radius: 10px;
+                 padding: 6px 0; max-height: 500px; overflow-y: auto; }
+  .stock-table table thead { position: sticky; top: 0; background: #131825; z-index: 1; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <a href="index.html">← 返回主页</a>
+  <h1>💾 数据中心 <span class="meta" id="meta"></span></h1>
+</div>
+
+<!-- 概览 -->
+<div class="overview" id="overview"></div>
+
+<!-- 涨跌分布 -->
+<div class="market-bar">
+  <div style="display:flex;align-items:center;justify-content:space-between;">
+    <div style="color:#c8d0e0;font-size:14px;font-weight:600;">📊 涨跌分布 <span style="color:#6a7280;font-size:12px;font-weight:400;margin-left:8px;">基于全 A 股 5524 只</span></div>
+    <div style="color:#6a7280;font-size:12px;" id="barStats"></div>
+  </div>
+  <div class="market-bar-row" id="marketBar"></div>
+  <div class="market-bar-legend">
+    <div><span class="dot" style="background:#66bb6a;"></span>上涨 <span id="upN" style="color:#66bb6a;">-</span></div>
+    <div><span class="dot" style="background:#ef5350;"></span>下跌 <span id="downN" style="color:#ef5350;">-</span></div>
+    <div><span class="dot" style="background:#6a7280;"></span>平盘 <span id="flatN">-</span></div>
+  </div>
+</div>
+
+<!-- 三大榜单 -->
+<div class="grid">
+  <div class="panel">
+    <div class="panel-title">🚀 涨幅榜 <span class="badge">TOP 10</span></div>
+    <table>
+      <thead><tr><th>#</th><th>代码</th><th>名称</th><th class="right">最新价</th><th class="right">涨跌幅</th></tr></thead>
+      <tbody id="gainers"></tbody>
+    </table>
+  </div>
+  <div class="panel">
+    <div class="panel-title">💀 跌幅榜 <span class="badge down">TOP 10</span></div>
+    <table>
+      <thead><tr><th>#</th><th>代码</th><th>名称</th><th class="right">最新价</th><th class="right">涨跌幅</th></tr></thead>
+      <tbody id="losers"></tbody>
+    </table>
+  </div>
+  <div class="panel">
+    <div class="panel-title">💰 成交额榜 <span class="meta">活跃度</span></div>
+    <table>
+      <thead><tr><th>#</th><th>代码</th><th>名称</th><th class="right">最新价</th><th class="right">涨跌幅</th><th class="right">成交额</th></tr></thead>
+      <tbody id="amount"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- 搜索 -->
+<div class="search-bar">
+  <input id="searchInput" placeholder="🔍 搜索代码 / 名称（输入 '600' 看沪A主板, '300' 看创业板...）" />
+  <select id="marketFilter">
+    <option value="">全部市场</option>
+    <option value="沪A">沪A</option>
+    <option value="深A">深A</option>
+    <option value="北交所">北交所</option>
+  </select>
+  <select id="sortBy">
+    <option value="pct_change_desc">涨幅 ↓</option>
+    <option value="pct_change_asc">涨幅 ↑</option>
+    <option value="amount_desc">成交额 ↓</option>
+    <option value="code_asc">代码 ↑</option>
+  </select>
+  <span class="count" id="resultCount"></span>
+</div>
+
+<div class="stock-table">
+  <table>
+    <thead><tr>
+      <th>代码</th><th>名称</th><th>市场</th>
+      <th class="right">最新价</th><th class="right">涨跌幅</th>
+      <th class="right">涨跌额</th><th class="right">最高</th><th class="right">最低</th>
+      <th class="right">成交量(手)</th><th class="right">成交额(万)</th>
+    </tr></thead>
+    <tbody id="stockTable"></tbody>
+  </table>
+</div>
+
+<script>
+let allStocks = [];
+
+fetch('market.json').then(r => r.json()).then(d => {
+  document.getElementById('meta').textContent = `· 数据时间 ${d.as_of} · 共 ${d.total} 只`;
+
+  // 概览
+  document.getElementById('overview').innerHTML = `
+    <div class="stat"><div class="l">A 股总数</div><div class="v">${d.total.toLocaleString()}</div></div>
+    <div class="stat"><div class="l">上涨 / 下跌 / 平</div>
+      <div class="v"><span class="up">${d.rising}</span> / <span class="down">${d.falling}</span> / ${d.flat}</div></div>
+    <div class="stat"><div class="l">沪A / 深A / 北交所</div>
+      <div class="v">${d.sh_count} / ${d.sz_count} / ${d.bj_count}</div></div>
+    <div class="stat"><div class="l">市场状态</div>
+      <div class="v" style="font-size:16px;">${d.falling > d.rising ? '🔻 跌多涨少' : '🟢 涨多跌少'}</div></div>
+  `;
+
+  // 涨跌分布条
+  const total = d.rising + d.falling + d.flat;
+  const upPct = (d.rising / total * 100).toFixed(1);
+  const downPct = (d.falling / total * 100).toFixed(1);
+  const flatPct = (d.flat / total * 100).toFixed(1);
+  document.getElementById('marketBar').innerHTML = `
+    <div class="seg up" style="width:${upPct}%">${upPct}%</div>
+    <div class="seg down" style="width:${downPct}%">${downPct}%</div>
+    <div class="seg flat" style="width:${flatPct}%">${flatPct}%</div>
+  `;
+  document.getElementById('upN').textContent = `${d.rising} (${upPct}%)`;
+  document.getElementById('downN').textContent = `${d.falling} (${downPct}%)`;
+  document.getElementById('flatN').textContent = `${d.flat} (${flatPct}%)`;
+
+  // 榜单
+  const renderList = (arr, container, withAmount) => {
+    document.getElementById(container).innerHTML = arr.map((s, i) => `
+      <tr>
+        <td style="color:#6a7280;">${i+1}</td>
+        <td class="stock-code">${s.code}</td>
+        <td>${s.name}</td>
+        <td class="right">${s.price.toFixed(2)}</td>
+        <td class="right ${s.pct_change>=0?'pnl-up':'pnl-down'}">${(s.pct_change>=0?'+':'')+s.pct_change.toFixed(2)}%</td>
+        ${withAmount ? `<td class="right">${(s.amount/10000).toFixed(0)}</td>` : ''}
+      </tr>`).join('');
+  };
+  renderList(d.top_gainers, 'gainers', false);
+  renderList(d.top_losers, 'losers', false);
+  renderList(d.top_amount, 'amount', true);
+
+  // 搜索表
+  allStocks = d.stocks;
+  renderTable();
+
+  document.getElementById('searchInput').addEventListener('input', renderTable);
+  document.getElementById('marketFilter').addEventListener('change', renderTable);
+  document.getElementById('sortBy').addEventListener('change', renderTable);
+});
+
+function renderTable() {
+  const q = document.getElementById('searchInput').value.toLowerCase().trim();
+  const m = document.getElementById('marketFilter').value;
+  const sort = document.getElementById('sortBy').value;
+
+  let arr = allStocks.filter(s => {
+    if (m && s.market !== m) return false;
+    if (q && !(s.code.toLowerCase().includes(q) || s.name.toLowerCase().includes(q))) return false;
+    return true;
+  });
+
+  if (sort === 'pct_change_desc') arr.sort((a, b) => b.pct_change - a.pct_change);
+  else if (sort === 'pct_change_asc') arr.sort((a, b) => a.pct_change - b.pct_change);
+  else if (sort === 'amount_desc') arr.sort((a, b) => b.amount - a.amount);
+  else if (sort === 'code_asc') arr.sort((a, b) => a.code.localeCompare(b.code));
+
+  arr = arr.slice(0, 500);
+  document.getElementById('resultCount').textContent = `显示 ${arr.length} / ${allStocks.length} 只`;
+
+  document.getElementById('stockTable').innerHTML = arr.map(s => `
+    <tr>
+      <td class="stock-code">${s.code}</td>
+      <td>${s.name}</td>
+      <td><span class="market-tag">${s.market}</span></td>
+      <td class="right">${s.price.toFixed(2)}</td>
+      <td class="right ${s.pct_change>=0?'pnl-up':'pnl-down'}">${(s.pct_change>=0?'+':'')+s.pct_change.toFixed(2)}%</td>
+      <td class="right ${s.change>=0?'pnl-up':'pnl-down'}">${(s.change>=0?'+':'')+s.change.toFixed(2)}</td>
+      <td class="right">${s.high.toFixed(2)}</td>
+      <td class="right">${s.low.toFixed(2)}</td>
+      <td class="right">${(s.volume/100).toFixed(0).toLocaleString()}</td>
+      <td class="right">${(s.amount/10000).toFixed(0).toLocaleString()}</td>
+    </tr>`).join('');
+}
+</script>
+
+</body>
+</html>
